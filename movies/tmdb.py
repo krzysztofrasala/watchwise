@@ -731,8 +731,11 @@ def fetch_vod_info(movie_id: int, lang: str = "PL", media_type: str = None, titl
     if api_key:
         data = _tmdb_get(f"{BASE_URL}/{endpoint}/{movie_id}/watch/providers", {"api_key": api_key}, timeout=4)
     if not data or data.get("status_code") or "results" not in data:
-        # Transient failure or no key: serve offline data but do not cache it
-        return get_offline_vod(movie_id, title=title, lang=lang) or dict(EMPTY_VOD)
+        # Transient failure or no key: serve offline data but do not cache it.
+        # live=False tells callers that compare availability over time (vod_alerts) to ignore this answer.
+        fallback = dict(get_offline_vod(movie_id, title=title, lang=lang) or EMPTY_VOD)
+        fallback["live"] = False
+        return fallback
 
     region_code = i18n.lang_cfg(lang_code, "region")
     results = data.get("results", {})

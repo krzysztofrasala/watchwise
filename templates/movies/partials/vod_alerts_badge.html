@@ -1,0 +1,15 @@
+{% load i18n_tags %}{# Out-of-band only: fills the placeholders #vod-alerts-desktop / #vod-alerts-mobile in base.html #}
+{% if alert_count %}
+<a id="vod-alerts-desktop" hx-swap-oob="true" href="{% url 'watchlist' %}#vod-alerts"
+   class="flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-bold text-red-300 bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 transition-all"
+   title="{{ 'vod_alerts_badge'|t:current_lang }}" aria-label="{{ 'vod_alerts_badge'|t:current_lang }}: {{ alert_count }}">
+    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg>
+    <span>{{ alert_count }}</span>
+</a>
+<span id="vod-alerts-mobile" hx-swap-oob="true"
+      class="absolute -top-1.5 -left-2.5 bg-red-500 text-white text-[9px] font-black px-1.5 py-0.2 rounded-full shadow-sm"
+      title="{{ 'vod_alerts_badge'|t:current_lang }}">{{ alert_count }}</span>
+{% else %}
+<span id="vod-alerts-desktop" hx-swap-oob="true" class="hidden"></span>
+<span id="vod-alerts-mobile" hx-swap-oob="true" class="hidden"></span>
+{% endif %}

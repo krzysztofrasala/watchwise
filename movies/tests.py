@@ -782,3 +782,114 @@ class NoRawKeysTests(TestCase):
         for code in ("PL", "DE", "ES", "FR", "IT", "UK"):
             for key in ("nav_discover_pro", "nav_taste_dna", "nav_matchmaker"):
                 self.assertNotEqual(i18n.t(key, code), i18n.t(key, "EN"), f"{code}/{key} still English")
+
+
+class VodAlertDiffTests(TestCase):
+    """Pure snapshot comparison: no TMDB, no session."""
+
+    def diff(self, seen, current, subs=(8,), watchlist=(1, 2)):
+        from .vod_alerts import diff_availability
+        return diff_availability(seen, current, set(subs), list(watchlist))
+
+    def test_first_sighting_is_recorded_without_alert(self):
+        alerts, snap = self.diff({}, {1: {8, 119}})
+        self.assertEqual(alerts, {})
+        self.assertEqual(snap, {"1": [8, 119]})
+
+    def test_new_subscribed_provider_alerts_and_others_are_absorbed(self):
+        alerts, snap = self.diff({"1": [119]}, {1: {8, 119, 350}})
+        self.assertEqual(alerts, {1: [8]})
+        self.assertEqual(snap, {"1": [119, 350]})  # 8 stays unseen until dismissed
+
+    def test_provider_that_left_does_not_alert_again_when_it_returns(self):
+        _, snap = self.diff({"1": [8]}, {1: set()})
+        self.assertEqual(snap, {"1": [8]})
+        alerts, _ = self.diff(snap, {1: {8}})
+        self.assertEqual(alerts, {})
+
+    def test_titles_off_the_watchlist_are_pruned_and_missing_data_keeps_snapshot(self):
+        _, snap = self.diff({"1": [8], "2": [119], "3": [8]}, {1: {8}})
+        self.assertEqual(snap, {"1": [8], "2": [119]})
+
+
+class VodAlertFlowTests(TestCase):
+    """Watchlist page, nav badge and dismiss with TMDB availability mocked per test step."""
+
+    NETFLIX = {"id": 8, "name": "Netflix", "logo_url": "", "direct_url": "https://www.netflix.com/search?q=Matrix",
+               "justwatch_url": None}
+    OTHER = {"id": 999, "name": "Other Stream", "logo_url": "", "direct_url": "https://example.com", "justwatch_url": None}
+
+    def setUp(self):
+        from unittest import mock
+        from django.core.cache import cache
+        cache.clear()
+        self.providers = {603: []}
+        self.live = True
+        fake_movies = {603: {"movie_id": 603, "title": "The Matrix", "year": 1999, "poster_path": None}}
+        patches = [
+            mock.patch.object(services, "get_movie_by_id",
+                              side_effect=lambda mid, lang="PL": dict(fake_movies[int(mid)]) if int(mid) in fake_movies else None),
+            mock.patch.object(tmdb, "fetch_vod_info", side_effect=self.fake_vod),
+        ]
+        for p in patches:
+            p.start()
+            self.addCleanup(p.stop)
+        self.client.post(reverse("toggle_watchlist", args=[603]))
+
+    def fake_vod(self, movie_id, lang="PL", media_type=None, title=""):
+        flat = list(self.providers.get(int(movie_id), []))
+        info = {"vod_flatrate": flat, "vod_rent": [], "vod_buy": [], "vod_providers": flat, "justwatch_url": None}
+        if not self.live:
+            info["live"] = False
+        return info
+
+    def badge(self):
+        return self.client.get(reverse("vod_alerts_badge")).content.decode()
+
+    def expire_badge(self):
+        session = self.client.session
+        session["vod_alerts_badge"]["at"] -= 3600
+        session.save()
+
+    def test_new_netflix_title_shows_alert_until_dismissed(self):
+        self.assertIn('id="vod-alerts-desktop" hx-swap-oob="true" class="hidden"', self.badge())  # first sighting
+
+        self.providers[603] = [self.NETFLIX]
+        html = self.client.get(reverse("watchlist")).content.decode()
+        self.assertIn("The Matrix", html)
+        self.assertIn(i18n.t("vod_alerts_title", "PL"), html)
+        self.assertIn("https://www.netflix.com/search?q=Matrix", html)
+        self.assertRegex(self.badge(), r'id="vod-alerts-mobile"[^>]*>1</span>')
+
+        res = self.client.post(reverse("dismiss_vod_alerts"))
+        self.assertEqual(res.status_code, 200)
+        self.assertIn('<section id="vod-alerts" aria-live="polite" hidden>', res.content.decode())
+        html = self.client.get(reverse("watchlist")).content.decode()
+        self.assertNotIn(i18n.t("vod_alerts_title", "PL"), html)
+        self.expire_badge()
+        self.assertIn('class="hidden"', self.badge())
+
+    def test_badge_is_throttled_but_watchlist_page_is_always_fresh(self):
+        self.badge()
+        self.providers[603] = [self.NETFLIX]
+        self.assertNotIn(">1</span>", self.badge())  # cached result from the first check
+        self.expire_badge()
+        self.assertIn(">1</span>", self.badge())
+
+    def test_unsubscribed_service_and_failed_tmdb_answers_never_alert(self):
+        self.badge()
+        self.providers[603] = [self.OTHER]
+        self.live = False
+        self.expire_badge()
+        self.assertNotIn(">1</span>", self.badge())
+        self.live = True
+        self.expire_badge()
+        self.assertNotIn(">1</span>", self.badge())  # 999 is not subscribed: absorbed silently
+        self.client.post(reverse("set_vod_subscriptions"), {"services": ["8", "999"]})
+        self.assertNotIn(">1</span>", self.badge())  # subscribing later does not resurface old availability
+
+    def test_switching_region_starts_a_fresh_snapshot(self):
+        self.badge()
+        self.providers[603] = [self.NETFLIX]
+        self.client.post(reverse("switch_language"), {"lang": "EN"})  # PL -> US providers
+        self.assertNotIn(">1</span>", self.badge())

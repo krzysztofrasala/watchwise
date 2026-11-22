@@ -1562,6 +1562,40 @@ FEATURE_NAMES = {
 for _c, _d in FEATURE_NAMES.items():
     TRANSLATIONS[_c].update(_d)
 
+# Watchlist VOD alerts (movies/vod_alerts.py)
+VOD_ALERT_TRANSLATIONS = {
+    "PL": {"vod_alerts_title": "Nowości na VOD z Twojej watchlisty",
+           "vod_alerts_desc": "Te tytuły pojawiły się w Twoich serwisach od ostatniego sprawdzenia.",
+           "vod_alerts_dismiss": "Oznacz jako przeczytane", "vod_alerts_badge": "Nowe na VOD",
+           "vod_alerts_hint": "Sprawdzamy tylko serwisy zaznaczone w „Moje serwisy VOD”."},
+    "EN": {"vod_alerts_title": "New on streaming from your watchlist",
+           "vod_alerts_desc": "These titles arrived on your services since you last checked.",
+           "vod_alerts_dismiss": "Mark as seen", "vod_alerts_badge": "New on streaming",
+           "vod_alerts_hint": "We only watch the services selected in “My VOD Services”."},
+    "DE": {"vod_alerts_title": "Neu im Streaming von deiner Merkliste",
+           "vod_alerts_desc": "Diese Titel sind seit deinem letzten Besuch bei deinen Diensten verfügbar.",
+           "vod_alerts_dismiss": "Als gesehen markieren", "vod_alerts_badge": "Neu im Streaming",
+           "vod_alerts_hint": "Wir prüfen nur die unter „Meine VOD-Dienste“ gewählten Dienste."},
+    "ES": {"vod_alerts_title": "Novedades en streaming de tu lista",
+           "vod_alerts_desc": "Estos títulos han llegado a tus servicios desde tu última visita.",
+           "vod_alerts_dismiss": "Marcar como visto", "vod_alerts_badge": "Nuevo en streaming",
+           "vod_alerts_hint": "Solo vigilamos los servicios elegidos en «Mis servicios VOD»."},
+    "FR": {"vod_alerts_title": "Nouveautés en streaming dans votre liste",
+           "vod_alerts_desc": "Ces titres sont arrivés sur vos services depuis votre dernière visite.",
+           "vod_alerts_dismiss": "Marquer comme vu", "vod_alerts_badge": "Nouveau en streaming",
+           "vod_alerts_hint": "Nous ne surveillons que les services choisis dans « Mes services VOD »."},
+    "IT": {"vod_alerts_title": "Novità in streaming dalla tua lista",
+           "vod_alerts_desc": "Questi titoli sono arrivati sui tuoi servizi dalla tua ultima visita.",
+           "vod_alerts_dismiss": "Segna come visto", "vod_alerts_badge": "Nuovo in streaming",
+           "vod_alerts_hint": "Controlliamo solo i servizi scelti in «I miei servizi VOD»."},
+    "UK": {"vod_alerts_title": "Нове на стрімінгу з вашого списку",
+           "vod_alerts_desc": "Ці фільми з'явилися у ваших сервісах після останньої перевірки.",
+           "vod_alerts_dismiss": "Позначити як переглянуте", "vod_alerts_badge": "Нове на стрімінгу",
+           "vod_alerts_hint": "Ми стежимо лише за сервісами, обраними в «Мої VOD-сервіси»."},
+}
+for _c, _d in VOD_ALERT_TRANSLATIONS.items():
+    TRANSLATIONS[_c].update(_d)
+
 # Single source of truth for per-language settings (TMDB locale, watch-provider region, JustWatch region).
 # Add a new UI language here + in TRANSLATIONS and every TMDB-facing helper picks it up.
 LANG_CONFIG: dict[str, dict[str, str]] = {

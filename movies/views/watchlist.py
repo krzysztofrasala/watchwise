@@ -5,9 +5,10 @@ from concurrent.futures import ThreadPoolExecutor
 
 from django.shortcuts import render, redirect
 from django.http import JsonResponse, HttpResponse
-from django.views.decorators.http import require_POST
+from django.template.loader import render_to_string
+from django.views.decorators.http import require_GET, require_POST
 
-from .. import services, tmdb, profiles, i18n
+from .. import services, tmdb, profiles, i18n, vod_alerts
 from .common import get_base_context, prepare_movie_item
 
 
@@ -219,7 +220,28 @@ def watchlist(request):
     ctx = get_base_context(request)
     w_data = get_watchlist_data(request)
     ctx.update(w_data)
+    if ctx["tab"] == "watchlist":
+        lang = ctx["current_lang"]
+        ctx["vod_alerts"] = [prepare_movie_item(m, lang=lang) for m in vod_alerts.check(request.session, lang)]
     return render(request, "movies/watchlist.html", ctx)
+
+
+@require_GET
+def vod_alerts_badge(request):
+    """Lazy-loaded nav indicator: out-of-band swaps for the desktop and mobile alert badges."""
+    lang = i18n.get_lang(request.session)
+    ctx = {"current_lang": lang, "alert_count": vod_alerts.badge_count(request.session, lang)}
+    return render(request, "movies/partials/vod_alerts_badge.html", ctx)
+
+
+@require_POST
+def dismiss_vod_alerts(request):
+    lang = i18n.get_lang(request.session)
+    vod_alerts.dismiss(request.session, lang)
+    ctx = {"current_lang": lang, "alert_count": 0, "vod_alerts": []}
+    html = (render_to_string("movies/partials/vod_alerts_panel.html", ctx, request)
+            + render_to_string("movies/partials/vod_alerts_badge.html", ctx, request))
+    return HttpResponse(html)
 
 
 def watchlist_grid_partial(request):

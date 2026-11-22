@@ -148,6 +148,9 @@ CACHES = {
     "default": {
         "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
         "LOCATION": "cinescope-cache",
+        # Django's default of 300 entries is culled within one busy page (TMDB details, VOD, lists);
+        # watchlist VOD checks rely on these staying cached.
+        "OPTIONS": {"MAX_ENTRIES": 2000},
     }
 }
 

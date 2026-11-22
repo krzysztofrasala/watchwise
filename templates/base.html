@@ -209,6 +209,7 @@
                             {{ watchlist_count|default:0 }}
                         </span>
                     </a>
+                    <span id="vod-alerts-desktop" class="hidden"></span>
 
                     <!-- PWA Desktop Install Button (Revealed dynamically when installable) -->
                     <button 
@@ -253,6 +254,7 @@
                 <span id="mobile-watchlist-badge" class="absolute -top-1.5 -right-2.5 bg-brand-gold text-black text-[9px] font-black px-1.5 py-0.2 rounded-full shadow-sm">
                     {{ watchlist_count|default:0 }}
                 </span>
+                <span id="vod-alerts-mobile" class="hidden"></span>
             </div>
             <span class="text-[10px] font-bold tracking-tight">{{ "nav_watchlist"|t:current_lang }}</span>
         </a>
@@ -421,6 +423,10 @@
 
     <!-- Movie Detail Modal Overlay Target -->
     <div id="movie-modal-container"></div>
+    {% if watchlist_count %}
+    <!-- Watchlist VOD alerts: computed after the page is shown so TMDB lookups never delay rendering -->
+    <div hx-get="{% url 'vod_alerts_badge' %}" hx-trigger="load delay:1s" hx-swap="none" aria-hidden="true"></div>
+    {% endif %}
     <!-- VOD Subscriptions Modal Target -->
     <div id="vod-modal-container"></div>
 
