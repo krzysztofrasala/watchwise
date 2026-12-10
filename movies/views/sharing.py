@@ -5,10 +5,11 @@ from urllib.parse import urlencode
 
 from django.http import Http404, HttpResponse
 from django.shortcuts import render
+from django.templatetags.static import static
 from django.urls import reverse
 from django.views.decorators.http import require_GET, require_POST
 
-from .. import i18n, profiles, sharing
+from .. import i18n, profiles, sharing, tmdb
 from .common import (
     enrich_movie_with_user_vod,
     get_base_context,
@@ -38,6 +39,21 @@ def _shared_items(request, movie_ids: list[int], lang: str) -> list[dict]:
         movie["is_watched"] = mid in watched
         items.append(movie)
     return items
+
+
+def _preview(request, items: list[dict], total: int, list_name: str, lang: str) -> dict:
+    """Open Graph data so a pasted link unfurls as a card (title, first titles, first poster) in messengers."""
+    title = list_name or i18n.t("shared_default_title", lang)
+    names = ", ".join(m["title"] for m in items[:4] if m.get("title"))
+    description = f'{i18n.t("shared_total", lang)}: {total}' + (f" — {names}" if names else "")
+    poster = next((m["poster_path"] for m in items if m.get("poster_path")), None)
+    image = tmdb.get_poster_url(poster, "w500") if poster else request.build_absolute_uri(static("icons/icon-512.png"))
+    return {
+        "og_title": title,
+        "og_description": description,
+        "og_image": image,
+        "og_url": request.build_absolute_uri(request.path) + ("?" + urlencode({"n": list_name}) if list_name else ""),
+    }
 
 
 @require_GET
@@ -72,9 +88,11 @@ def shared_list(request, token):
     ctx = get_base_context(request)
     lang = ctx["current_lang"]
     items = _shared_items(request, movie_ids, lang)
+    list_name = sharing.clean_name(request.GET.get("n"))
+    ctx.update(_preview(request, items, len(movie_ids), list_name, lang))
     ctx.update({
         "token": token,
-        "list_name": sharing.clean_name(request.GET.get("n")),
+        "list_name": list_name,
         "movies": items,
         "total": len(movie_ids),
         "unavailable": len(movie_ids) - len(items),

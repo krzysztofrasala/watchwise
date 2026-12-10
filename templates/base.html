@@ -5,6 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>{% block title %}Watch Wise 2.0 — {{ "app_tagline"|t:current_lang }}{% endblock %}</title>
+    {% block meta %}{% endblock %}
     
     <!-- PWA Web App Manifest & Meta Tags -->
     <link rel="manifest" href="{% url 'pwa_manifest' %}">

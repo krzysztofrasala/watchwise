@@ -1022,3 +1022,25 @@ class SharedListFlowTests(TestCase):
             html = viewer.get(url).content.decode()
             self.assertIn(i18n.t("shared_import_btn", code), html)
             self.assertNotRegex(html, r">\s*(share|shared)_[a-z_]+\s*<")
+
+    # Open Graph tags: what messengers show when the link is pasted.
+
+    def test_link_unfurls_with_title_names_and_poster(self):
+        from .sharing import encode_ids
+        self.CATALOG[603] = dict(self.CATALOG[603], poster_path="/matrix.jpg")
+        url = reverse("shared_list", args=[encode_ids([603, 27205])[0]])
+        from urllib.parse import urlencode
+        html = Client().get(url + "?" + urlencode({"n": 'Ala "&" Ola'})).content.decode()
+        self.assertIn('<meta property="og:title" content="Ala &quot;&amp;&quot; Ola">', html)
+        self.assertIn(f'{i18n.t("shared_total", "PL")}: 2 — The Matrix, Inception', html)
+        self.assertIn('<meta property="og:image" content="https://image.tmdb.org/t/p/w500/matrix.jpg">', html)
+        self.assertRegex(html, r'og:url" content="http://testserver/shared/[0-9a-z.]+/\?n=Ala')
+
+    def test_without_poster_or_name_falls_back_to_app_icon_and_default_title(self):
+        from .sharing import encode_ids
+        html = Client().get(reverse("shared_list", args=[encode_ids([27205])[0]])).content.decode()
+        self.assertIn(f'og:title" content="{i18n.t("shared_default_title", "PL")}"', html)
+        self.assertRegex(html, r'og:image" content="http://testserver/static/icons/icon-512[\w.]*\.png"')
+
+    def test_invalid_link_has_no_preview_tags(self):
+        self.assertNotIn("og:title", Client().get("/shared/NOT-A-TOKEN/").content.decode())

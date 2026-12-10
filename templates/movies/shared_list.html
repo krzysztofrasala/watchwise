@@ -3,6 +3,20 @@
 
 {% block title %}{% if invalid %}{{ "shared_invalid_title"|t:current_lang }}{% elif list_name %}{{ list_name }}{% else %}{{ "shared_default_title"|t:current_lang }}{% endif %} — Watch Wise 2.0{% endblock %}
 
+{% block meta %}{% if not invalid %}
+    <meta name="description" content="{{ og_description }}">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Watch Wise">
+    <meta property="og:title" content="{{ og_title }}">
+    <meta property="og:description" content="{{ og_description }}">
+    <meta property="og:url" content="{{ og_url }}">
+    <meta property="og:image" content="{{ og_image }}">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="{{ og_title }}">
+    <meta name="twitter:description" content="{{ og_description }}">
+    <meta name="twitter:image" content="{{ og_image }}">
+{% endif %}{% endblock %}
+
 {% block content %}
 <div class="space-y-6 py-4">
     {% if invalid %}
