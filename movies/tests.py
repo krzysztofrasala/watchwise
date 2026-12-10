@@ -243,25 +243,27 @@ class MoviesViewTestCase(TestCase):
         self.assertContains(res_detail_en, "Imprisoned in the 1940s")
 
     def test_vod_categorization_and_region_mapping(self):
-        # 1. VOD details for EN (US region)
-        vod_en = tmdb.fetch_movie_details(278, lang="EN")
+        # 1. VOD details for EN (US region) of a film that currently streams there
+        found = self._find_subscription_film("EN")
+        if not found:
+            self.skipTest("no sample film currently streams by subscription in the US")
+        mid, _, pname = found
+        vod_en = tmdb.fetch_movie_details(mid, lang="EN")
         self.assertIsNotNone(vod_en)
         self.assertTrue("themoviedb.org" in vod_en["justwatch_url"] or "us/search" in vod_en["justwatch_url"])
-        self.assertGreater(len(vod_en["vod_flatrate"]), 0)
         self.assertTrue(all(p.get("name") for p in vod_en["vod_flatrate"]))  # providers change over time
 
         # 2. VOD details for PL (PL region)
-        vod_pl = tmdb.fetch_movie_details(278, lang="PL")
+        vod_pl = tmdb.fetch_movie_details(mid, lang="PL")
         self.assertIsNotNone(vod_pl)
         self.assertTrue("themoviedb.org" in vod_pl["justwatch_url"] or "pl/search" in vod_pl["justwatch_url"])
 
         # 3. Modal rendering contains VOD stream badge
         self.client.post(reverse('switch_language'), {'lang': 'EN'})
-        res_modal = self.client.get(reverse('movie_modal_partial', args=[278]), HTTP_HX_REQUEST='true')
+        res_modal = self.client.get(reverse('movie_modal_partial', args=[mid]), HTTP_HX_REQUEST='true')
         self.assertEqual(res_modal.status_code, 200)
         self.assertContains(res_modal, "Stream / Subscription:")
-        self.assertContains(res_modal, vod_en["vod_flatrate"][0]["name"])  # a currently streaming provider is shown
-
+        self.assertContains(res_modal, pname)  # a currently streaming provider is shown
 
     def test_localization_zero_polish_leaks(self):
         # Test English modal
@@ -334,17 +336,18 @@ class MoviesViewTestCase(TestCase):
         self.assertTrue("película" in content.lower() or "titanes" in content.lower())
 
     @staticmethod
-    def _find_pl_subscription_film():
-        """Return (movie_id, provider_id, provider_name) for a well-known film that currently streams in PL."""
+    def _find_subscription_film(lang="PL"):
+        """Return (movie_id, provider_id, provider_name) for a well-known film that currently streams by
+        subscription in the region of `lang`. Availability changes over time, so tests discover it at runtime."""
         for mid in (278, 238, 680, 550, 155, 13, 497, 424, 129, 389):
-            details = tmdb.fetch_movie_details(mid, lang="PL")
+            details = tmdb.fetch_movie_details(mid, lang=lang)
             if details and details.get("vod_flatrate"):
                 prov = details["vod_flatrate"][0]
                 return mid, prov["id"], prov["name"]
         return None
 
     def test_watchlist_smart_vod_filtering_and_groups(self):
-        found = self._find_pl_subscription_film()
+        found = self._find_subscription_film()
         if not found:
             self.skipTest("no sample film currently streams by subscription in PL")
         mid, pid, pname = found
@@ -373,7 +376,7 @@ class MoviesViewTestCase(TestCase):
         self.assertContains(res, "Nie zaznaczyłeś jeszcze subskrybowanych platform VOD.")
 
     def test_roulette_smart_vod_and_watchlist(self):
-        found = self._find_pl_subscription_film()
+        found = self._find_subscription_film()
         if not found:
             self.skipTest("no sample film currently streams by subscription in PL")
         mid, pid, pname = found
