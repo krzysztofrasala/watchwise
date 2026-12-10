@@ -291,7 +291,7 @@ def get_direct_provider_links(watch_url: str) -> dict:
 def _scrape_direct_provider_links(watch_url: str) -> dict:
     """Fetch TMDB watch page (powered by JustWatch) and extract exact direct provider streaming links."""
     try:
-        page = _http_get_text(watch_url, timeout=8)
+        page = _http_get_text(watch_url, timeout=4)  # runs on the modal path: fail fast, links fall back to JustWatch
         if not page:
             return {}
         matches = re.findall(r'href=[\"\'](https://click\.justwatch\.com[^\'\"]+)[\"\']', page)

@@ -1239,3 +1239,18 @@ class SignedCookieSessionTests(TestCase):
         toast = json.loads(res.headers["HX-Trigger"])["showToast"]
         self.assertEqual(toast["title"], i18n.t("toast_storage_full", "PL"))
         self.assertEqual(client.cookies[settings.SESSION_COOKIE_NAME].value, before)
+
+
+class PrewarmTests(TestCase):
+    def test_runs_only_under_gunicorn_or_when_forced(self):
+        from movies.prewarm import should_prewarm
+
+        self.assertTrue(should_prewarm(["/usr/bin/gunicorn", "config.wsgi"], {}))
+        self.assertFalse(should_prewarm(["manage.py", "test"], {}))
+        self.assertTrue(should_prewarm(["manage.py", "runserver"], {"WW_PREWARM": "1"}))
+        self.assertFalse(should_prewarm(["/usr/bin/gunicorn"], {"WW_PREWARM": "0"}))
+
+    def test_warm_renders_home_without_raising(self):
+        from movies.prewarm import warm
+
+        warm()  # best effort: must swallow any failure itself

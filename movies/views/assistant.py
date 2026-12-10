@@ -115,7 +115,7 @@ def assistant_chat_partial(request):
 
                 combos = [" ".join(c) for c in itertools.islice(
                     itertools.product(*[_variants(w) for w in words]), 1, 9)]
-                with ThreadPoolExecutor(max_workers=4) as pool:
+                with ThreadPoolExecutor(max_workers=max(len(combos), 1)) as pool:  # one round trip, not two
                     attempts = list(pool.map(lambda name: tmdb.search_person_movies(name, **person_kwargs), combos))
                 for cand_name, cand_results in attempts:
                     if cand_name is not None:

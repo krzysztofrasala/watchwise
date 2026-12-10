@@ -14,3 +14,7 @@ class MoviesConfig(AppConfig):
         except Exception:
             pass
 
+        from .prewarm import should_prewarm, start_in_background
+
+        if should_prewarm():
+            start_in_background()
