@@ -619,6 +619,32 @@
         document.addEventListener('DOMContentLoaded', function() { labelSelects(); });
         document.body.addEventListener('htmx:afterSwap', function(e) { labelSelects(e.target); });
 
+        // Lazy provider badges: cards ship with an empty [data-vod-slot]; fetch their badges after first paint
+        function loadVodBadges(root) {
+            var slots = Array.prototype.slice.call((root || document).querySelectorAll('[data-vod-slot]:not([data-vod-done])'));
+            if (!slots.length) return;
+            var ids = [];
+            slots.forEach(function(el) {
+                el.setAttribute('data-vod-done', '1');
+                var id = el.getAttribute('data-vod-slot');
+                if (ids.indexOf(id) === -1) ids.push(id);
+            });
+            fetch('{% url "vod_badges_partial" %}?ids=' + ids.slice(0, 60).join(','), {headers: {'X-Requested-With': 'fetch'}})
+                .then(function(r) { return r.ok ? r.text() : ''; })
+                .then(function(html) {
+                    if (!html) return;
+                    var box = document.createElement('div');
+                    box.innerHTML = html;
+                    slots.forEach(function(el) {
+                        var tpl = box.querySelector('template[data-vod-for="' + el.getAttribute('data-vod-slot') + '"]');
+                        if (tpl) el.appendChild(tpl.content.cloneNode(true));
+                    });
+                })
+                .catch(function() {});
+        }
+        document.addEventListener('DOMContentLoaded', function() { loadVodBadges(); });
+        document.body.addEventListener('htmx:afterSwap', function(e) { loadVodBadges(e.target); });
+
         // Header "Tools" dropdown: close on outside click
         document.addEventListener('click', function(e) {
             const menu = document.getElementById('tools-menu');

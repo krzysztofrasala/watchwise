@@ -3,6 +3,7 @@ from .views import assistant, catalog, discover, insights, preferences, pwa, rou
 
 urlpatterns = [
     path('', catalog.index, name='index'),
+    path('vod-badges/', catalog.vod_badges_partial, name='vod_badges_partial'),
     path('trending/partial/', catalog.trending_partial, name='trending_partial'),
     path('grid/', catalog.movie_grid_partial, name='movie_grid_partial'),
 

@@ -1268,3 +1268,23 @@ class DeploymentHardeningTests(TestCase):
         res = Client().get("/definitely-missing/")
         self.assertEqual(res.status_code, 404)
         self.assertContains(res, "404", status_code=404)
+
+
+class LazyVodBadgeTests(TestCase):
+    def test_home_renders_slots_without_blocking_on_vod_lookups(self):
+        from unittest import mock
+
+        with mock.patch("movies.tmdb.fetch_vod_info", side_effect=AssertionError("home must not fetch VOD")):
+            html = Client().get(reverse("index")).content.decode()
+        self.assertIn("data-vod-slot=", html)
+
+    def test_badges_endpoint_returns_a_template_per_requested_id(self):
+        from unittest import mock
+
+        info = {"vod_flatrate": [{"id": 8, "name": "Netflix", "logo_url": "https://x/n.png"}],
+                "vod_providers": [{"id": 8, "name": "Netflix", "logo_url": "https://x/n.png"}], "live": True}
+        with mock.patch("movies.tmdb.fetch_vod_info", return_value=info):
+            res = Client().get(reverse("vod_badges_partial"), {"ids": "603,abc,603,604"})
+        html = res.content.decode()
+        self.assertEqual(html.count("<template data-vod-for="), 2)  # junk dropped, duplicates collapsed
+        self.assertIn("https://x/n.png", html)

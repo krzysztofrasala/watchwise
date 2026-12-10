@@ -154,6 +154,14 @@ def attach_vod_parallel(items: list[dict], lang: str, my_subs=None) -> list[dict
         return list(executor.map(lambda it: attach_vod(it, lang, my_subs), items))
 
 
+def localize_parallel(items: list[dict], lang: str) -> list[dict]:
+    """Localize titles/posters without touching VOD data (badges are filled in later by the browser)."""
+    if not items:
+        return items
+    with ThreadPoolExecutor(max_workers=min(len(items), 8)) as executor:
+        return list(executor.map(lambda it: localize_catalog_item(it, lang), items))
+
+
 def resolve_movies(movie_ids: list[int], lang: str) -> dict[int, dict]:
     """Resolve ids (dataset movies, TMDB-only titles, TV series) to card data with VOD availability.
 

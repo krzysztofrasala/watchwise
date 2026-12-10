@@ -18,22 +18,8 @@
                 </div>
 
                 <!-- VOD Badges on Poster -->
-                {% if movie.primary_vod_name %}
-                <div class="absolute bottom-2 left-2 z-20 flex items-center gap-1 bg-black/85 backdrop-blur-md px-2 py-0.5 rounded-md border border-emerald-500/40 text-[10px] font-extrabold text-emerald-300 shadow-md pointer-events-none">
-                    {% if movie.primary_vod_logo %}
-                    <img src="{{ movie.primary_vod_logo }}" alt="{{ movie.primary_vod_name }}" class="w-3.5 h-3.5 rounded-sm object-cover">
-                    {% endif %}
-                    <span class="truncate max-w-[75px]">{{ movie.primary_vod_name }}</span>
-                </div>
-                {% elif movie.vod_providers %}
-                <div class="absolute bottom-2 left-2 flex items-center gap-1 z-20 pointer-events-none">
-                    {% for prov in movie.vod_providers|slice:":3" %}
-                    {% if prov.logo_url %}
-                    <img src="{{ prov.logo_url }}" alt="{{ prov.name }}" class="w-4 h-4 rounded-md shadow border border-white/20 object-cover" title="{{ prov.name }}">
-                    {% endif %}
-                    {% endfor %}
-                </div>
-                {% endif %}
+                {% include 'movies/partials/vod_badge.html' %}
+                {% if lazy_vod and not movie.is_tv %}<div data-vod-slot="{{ movie.movie_id }}" class="contents"></div>{% endif %}
 
                 <!-- Hover Overlay Icon -->
                 <div class="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">

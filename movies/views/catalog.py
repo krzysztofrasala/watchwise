@@ -8,6 +8,7 @@ from .common import (
     attach_vod_parallel,
     enrich_movie_with_user_vod,
     get_base_context,
+    localize_parallel,
     prepare_movie_item,
     warm_localized,
 )
@@ -33,7 +34,8 @@ def index(request):
         prepare_movie_item(item, lang=lang)
         item["user_rating"] = ratings.get(item["movie_id"], 0)
 
-    filtered["items"] = attach_vod_parallel(filtered["items"], lang, my_subs)
+    # VOD badges are loaded after first paint (vod_badges_partial): 24+ TMDB lookups no longer block the page
+    filtered["items"] = localize_parallel(filtered["items"], lang)
 
     hero_movie = None
     if filtered["items"]:
@@ -78,9 +80,10 @@ def index(request):
         prepare_movie_item(item, lang=lang)
         item["user_rating"] = ratings.get(item["movie_id"], 0)
 
-    trending_items = attach_vod_parallel(trending_items, lang, my_subs)
+    trending_items = localize_parallel(trending_items, lang)
 
     ctx.update({
+        "lazy_vod": True,
         "genres": genres,
         "movies": filtered["items"],
         "recommended_movies": recommended_movies,
@@ -96,6 +99,26 @@ def index(request):
         "vod_filter": "all",
     })
     return render(request, "movies/index.html", ctx)
+
+
+MAX_LAZY_VOD_IDS = 60
+
+
+def vod_badges_partial(request):
+    """Provider badges for poster cards that were rendered without VOD data (see `data-vod-slot`)."""
+    ctx = get_base_context(request)
+    lang = ctx["current_lang"]
+    my_subs = profiles.get_active_vod_subscriptions(request.session)
+    ids: list[int] = []
+    for raw in request.GET.get("ids", "").split(",")[:MAX_LAZY_VOD_IDS]:
+        if raw.strip().isdigit() and int(raw) not in ids:
+            ids.append(int(raw))
+    items = []
+    for mid in ids:
+        base = services.get_movie_by_id(mid, lang=lang)
+        items.append(dict(base) if base else {"movie_id": mid})
+    ctx["movies"] = attach_vod_parallel(items, lang, my_subs)
+    return render(request, "movies/partials/vod_badges_lazy.html", ctx)
 
 
 def trending_partial(request):
