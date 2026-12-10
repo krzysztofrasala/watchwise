@@ -174,7 +174,7 @@
     <!-- Filter Form -->
     <form id="filter-form" class="glass-panel p-4 rounded-2xl space-y-4">
         <!-- VOD Platform Filter Pills -->
-        <div class="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none border-b border-white/5">
+        <div tabindex="0" class="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none border-b border-white/5">
             <span class="text-xs font-bold text-gray-400 mr-1 shrink-0 flex items-center gap-1.5">
                 <i data-lucide="tv" class="w-3.5 h-3.5 text-brand-gold"></i>
                 {{ "vod_label"|t:current_lang }}
@@ -205,7 +205,7 @@
                        hx-target="#movie-grid-container">
                 <span class="px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap bg-white/5 text-gray-300 border border-white/10 peer-checked:bg-brand-gold peer-checked:text-black peer-checked:border-brand-gold transition-all flex items-center gap-1.5">
                     {% if s.logo_url %}
-                    <img src="{{ s.logo_url }}" alt="{{ s.name }}" class="w-3.5 h-3.5 rounded-sm object-cover">
+                    <img src="{{ s.logo_url }}" alt="" class="w-3.5 h-3.5 rounded-sm object-cover">
                     {% endif %}
                     {{ s.name }}
                 </span>
@@ -221,7 +221,7 @@
         </div>
 
         <!-- Genre Pills Slider -->
-        <div class="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
+        <div tabindex="0" class="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
             <label class="cursor-pointer">
                 <input type="radio" name="genre" value="All" checked class="peer hidden"
                        hx-get="{% url 'movie_grid_partial' %}"

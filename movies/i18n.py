@@ -1783,6 +1783,10 @@ TRANSFER_TRANSLATIONS = {
 for _c, _d in TRANSFER_TRANSLATIONS.items():
     TRANSLATIONS[_c].update(_d)
 
+NAV_TOOLS = {"PL": "Narzędzia", "EN": "Tools", "DE": "Tools", "ES": "Herramientas", "FR": "Outils", "IT": "Strumenti", "UK": "Інструменти"}
+for _c, _label in NAV_TOOLS.items():
+    TRANSLATIONS[_c]["nav_tools"] = _label
+
 # Single source of truth for per-language settings (TMDB locale, watch-provider region, JustWatch region).
 # Add a new UI language here + in TRANSLATIONS and every TMDB-facing helper picks it up.
 LANG_CONFIG: dict[str, dict[str, str]] = {

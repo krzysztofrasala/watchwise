@@ -54,10 +54,10 @@
                     <input type="radio" name="source" value="{{ s.val }}" class="sr-only" {% if selected_source == s.val %}checked{% endif %}>
                     <div class="flex items-center gap-2">
                         <i data-lucide="{{ s.icon }}" class="w-4 h-4 text-brand-gold shrink-0"></i>
-                        <span class="truncate">{{ s.label_key|t:current_lang }}</span>
+                        <span class="leading-tight">{{ s.label_key|t:current_lang }}</span>
                     </div>
                     {% if s.desc_key %}
-                    <span class="text-[10px] text-gray-400 font-normal mt-1 line-clamp-1 group-hover:text-gray-300">{{ s.desc_key|t:current_lang }}</span>
+                    <span class="text-[10px] text-gray-400 font-normal mt-1 group-hover:text-gray-300">{{ s.desc_key|t:current_lang }}</span>
                     {% endif %}
                 </label>
                 {% endfor %}
@@ -106,7 +106,7 @@
                     onclick="updateVodTargetActive(this)"
                 >
                     <input type="radio" name="target_vod" value="{{ s.id }}" class="sr-only" {% if selected_target_vod == s.id|stringformat:'s' %}checked{% endif %}>
-                    <img src="{{ s.logo_url }}" alt="{{ s.name }}" class="w-4 h-4 rounded object-cover">
+                    <img src="{{ s.logo_url }}" alt="" class="w-4 h-4 rounded object-cover">
                     <span>{{ s.name }}</span>
                 </label>
                 {% endfor %}
@@ -161,9 +161,9 @@
                     <input type="radio" name="mood" value="{{ m.id }}" class="sr-only" {% if selected_mood == m.id %}checked{% endif %}>
                     <div class="flex items-center gap-1.5 text-xs font-black">
                         <i data-lucide="{{ m.icon }}" class="w-3.5 h-3.5 text-purple-400"></i>
-                        <span class="truncate">{{ m.label_key|t:current_lang }}</span>
+                        <span class="leading-tight">{{ m.label_key|t:current_lang }}</span>
                     </div>
-                    <span class="text-[10px] text-gray-400 mt-0.5 truncate">{{ m.desc_key|t:current_lang }}</span>
+                    <span class="text-[10px] text-gray-400 mt-0.5 leading-tight">{{ m.desc_key|t:current_lang }}</span>
                 </label>
                 {% endfor %}
             </div>
@@ -176,7 +176,7 @@
                 <label class="text-[11px] font-extrabold text-gray-400 uppercase tracking-wider flex items-center gap-1.5">
                     <i data-lucide="clock" class="w-3.5 h-3.5 text-blue-400"></i> {{ "runtime_label"|t:current_lang }}
                 </label>
-                <select name="runtime" class="w-full bg-black/40 border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-brand-gold font-semibold">
+                <select name="runtime" aria-label="{{ "runtime_label"|t:current_lang }}" class="w-full bg-black/40 border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-brand-gold font-semibold">
                     {% for r in runtimes %}
                     <option value="{{ r.val }}" {% if selected_runtime == r.val %}selected{% endif %}>{{ r.label_key|t:current_lang }}</option>
                     {% endfor %}
@@ -188,7 +188,7 @@
                 <label class="text-[11px] font-extrabold text-gray-400 uppercase tracking-wider flex items-center gap-1.5">
                     <i data-lucide="film" class="w-3.5 h-3.5 text-emerald-400"></i> {{ "movie_genre"|t:current_lang }}
                 </label>
-                <select name="genre" class="w-full bg-black/40 border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-brand-gold font-semibold">
+                <select name="genre" aria-label="{{ "movie_genre"|t:current_lang }}" class="w-full bg-black/40 border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-brand-gold font-semibold">
                     <option value="All" {% if selected_genre == "All" %}selected{% endif %}>{{ "all_genres"|t:current_lang }}</option>
                     {% for g in genres %}
                     <option value="{{ g }}" {% if selected_genre == g %}selected{% endif %}>{{ g|genre:current_lang }}</option>

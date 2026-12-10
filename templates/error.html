@@ -1,0 +1,9 @@
+{% extends 'base.html' %}
+{% block title %}{{ error_status }} — Watch Wise{% endblock %}
+{% block content %}
+<div class="text-center py-24">
+    <p class="text-6xl font-display font-black text-brand-gold">{{ error_title }}</p>
+    <p class="mt-4 text-gray-300">{{ error_text }}</p>
+    <a href="{% url 'index' %}" class="inline-block mt-8 px-5 py-2.5 rounded-xl bg-brand-gold text-black font-bold">Watch Wise</a>
+</div>
+{% endblock %}

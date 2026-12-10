@@ -53,7 +53,7 @@
             >
                 <span class="flex items-center gap-1.5 truncate">
                     {% if movie.primary_vod_logo %}
-                    <img src="{{ movie.primary_vod_logo }}" class="w-3.5 h-3.5 rounded object-cover">
+                    <img src="{{ movie.primary_vod_logo }}" alt="" class="w-3.5 h-3.5 rounded object-cover">
                     {% endif %}
                     <span class="truncate">{{ movie.primary_vod_name }}</span>
                 </span>
@@ -62,7 +62,7 @@
             {% else %}
             <div class="py-0.5 px-2 rounded-lg bg-emerald-500/20 text-emerald-300 text-[10px] font-bold border border-emerald-500/40 flex items-center gap-1 backdrop-blur-md">
                 {% if movie.primary_vod_logo %}
-                <img src="{{ movie.primary_vod_logo }}" class="w-3.5 h-3.5 rounded object-cover">
+                <img src="{{ movie.primary_vod_logo }}" alt="" class="w-3.5 h-3.5 rounded object-cover">
                 {% endif %}
                 <span class="truncate">{{ movie.primary_vod_name }}</span>
             </div>

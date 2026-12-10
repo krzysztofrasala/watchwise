@@ -1,7 +1,10 @@
 {% extends 'base.html' %}
+{% load static %}
 {% load i18n_tags %}
 
 {% block title %}{{ "nav_taste_dna"|t:current_lang }} — Watch Wise 2.0{% endblock %}
+
+{% block head_scripts %}<script src="{% static 'vendor/chart-4.4.7.umd.js' %}"></script>{% endblock %}
 
 {% block content %}
 <div class="space-y-8">

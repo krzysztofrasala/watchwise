@@ -157,22 +157,22 @@ def _http_get_text(url: str, timeout: int = 8) -> str:
 
 # Provider IDs for popular VOD platforms in Poland / Global
 KNOWN_PROVIDERS = {
-    8: {"name": "Netflix", "logo": "/pbpMk2JmcoNnQwx5JGp8jWBDjeW.jpg"},
-    337: {"name": "Disney+", "logo": "/97yvRBw1GzX7fT5Y2j7kM8q6Qx.jpg"},
-    119: {"name": "Prime Video", "logo": "/p5117uVzD6nF14l4lKkE4o25X8k.jpg"},
-    1899: {"name": "Max", "logo": "/jse515m3uB8g4t3zS7d0A1b9.jpg"},
-    384: {"name": "HBO Max", "logo": "/8z7rC8u0E4f8m1k5L5d2.jpg"},
-    350: {"name": "Apple TV+", "logo": "/2E03pXt88mPuvE2M97w6J4lA1.jpg"},
-    1773: {"name": "SkyShowtime", "logo": "/77zL1G9g9M9k9J9k.jpg"},
+    8: {"name": "Netflix", "logo": "/rK1KljqmbvO9HQa1PBFLILWah72.png"},
+    337: {"name": "Disney+", "logo": "/5eZ872CghnHFLB1j8grszbrx0dx.png"},
+    119: {"name": "Prime Video", "logo": "/gMZdpavHmxFNnLpMHwVxfqeux2g.png"},
+    1899: {"name": "HBO Max", "logo": "/skypuy7SXuugIQeYg0IglmzoKaS.png"},
+    384: {"name": "HBO Max", "logo": "/skypuy7SXuugIQeYg0IglmzoKaS.png"},
+    350: {"name": "Apple TV+", "logo": "/v9SnyvYt0U3KGgBH3Sbh3z4yODe.png"},
+    1773: {"name": "SkyShowtime", "logo": "/ube1pVpP3FklRkeyQjlDkkC3tL2.png"},
 }
 
 SUPPORTED_VOD_SERVICES = [
-    {"id": 8, "name": "Netflix", "logo_url": "https://image.tmdb.org/t/p/w92/pbpMk2JmcoNnQwx5JGp8jWBDjeW.jpg", "badge_color": "#E50914"},
-    {"id": 1899, "name": "Max", "logo_url": "https://image.tmdb.org/t/p/w92/jse515m3uB8g4t3zS7d0A1b9.jpg", "badge_color": "#002BE7"},
-    {"id": 337, "name": "Disney+", "logo_url": "https://image.tmdb.org/t/p/w92/97yvRBw1GzX7fT5Y2j7kM8q6Qx.jpg", "badge_color": "#113CCF"},
-    {"id": 119, "name": "Prime Video", "logo_url": "https://image.tmdb.org/t/p/w92/p5117uVzD6nF14l4lKkE4o25X8k.jpg", "badge_color": "#00A8E1"},
-    {"id": 350, "name": "Apple TV+", "logo_url": "https://image.tmdb.org/t/p/w92/2E03pXt88mPuvE2M97w6J4lA1.jpg", "badge_color": "#A2AAAD"},
-    {"id": 1773, "name": "SkyShowtime", "logo_url": "https://image.tmdb.org/t/p/w92/77zL1G9g9M9k9J9k.jpg", "badge_color": "#FFC700"},
+    {"id": 8, "name": "Netflix", "logo_url": "https://image.tmdb.org/t/p/w92/rK1KljqmbvO9HQa1PBFLILWah72.png", "badge_color": "#E50914"},
+    {"id": 1899, "name": "HBO Max", "logo_url": "https://image.tmdb.org/t/p/w92/skypuy7SXuugIQeYg0IglmzoKaS.png", "badge_color": "#002BE7"},
+    {"id": 337, "name": "Disney+", "logo_url": "https://image.tmdb.org/t/p/w92/5eZ872CghnHFLB1j8grszbrx0dx.png", "badge_color": "#113CCF"},
+    {"id": 119, "name": "Prime Video", "logo_url": "https://image.tmdb.org/t/p/w92/gMZdpavHmxFNnLpMHwVxfqeux2g.png", "badge_color": "#00A8E1"},
+    {"id": 350, "name": "Apple TV+", "logo_url": "https://image.tmdb.org/t/p/w92/v9SnyvYt0U3KGgBH3Sbh3z4yODe.png", "badge_color": "#A2AAAD"},
+    {"id": 1773, "name": "SkyShowtime", "logo_url": "https://image.tmdb.org/t/p/w92/ube1pVpP3FklRkeyQjlDkkC3tL2.png", "badge_color": "#FFC700"},
     {"id": 505, "name": "Player", "logo_url": "https://image.tmdb.org/t/p/w92/8mtdz2Y3NW5NfiSZiBFhngFSy3S.png", "badge_color": "#00A0E2"},
     {"id": 2102, "name": "Canal+", "logo_url": "https://image.tmdb.org/t/p/w92/kxOtmlmiegOd6Mp766dYdp2Ois3.png", "badge_color": "#000000"},
 ]
@@ -370,28 +370,28 @@ def _format_provider(
 OFFLINE_VOD_DATA = {
     278: {  # The Shawshank Redemption
         "US": {
-            "flatrate": [{"id": 1899, "name": "Max", "logo_path": "/jse515m3uB8g4t3zS7d0A1b9.jpg"}],
+            "flatrate": [{"id": 1899, "name": "HBO Max", "logo_path": "/skypuy7SXuugIQeYg0IglmzoKaS.png"}],
             "rent": [
-                {"id": 350, "name": "Apple TV", "logo_path": "/2E03pXt88mPuvE2M97w6J4lA1.jpg"},
-                {"id": 119, "name": "Prime Video", "logo_path": "/p5117uVzD6nF14l4lKkE4o25X8k.jpg"},
+                {"id": 350, "name": "Apple TV", "logo_path": "/v9SnyvYt0U3KGgBH3Sbh3z4yODe.png"},
+                {"id": 119, "name": "Prime Video", "logo_path": "/gMZdpavHmxFNnLpMHwVxfqeux2g.png"},
             ],
             "buy": [
-                {"id": 350, "name": "Apple TV", "logo_path": "/2E03pXt88mPuvE2M97w6J4lA1.jpg"},
-                {"id": 119, "name": "Prime Video", "logo_path": "/p5117uVzD6nF14l4lKkE4o25X8k.jpg"},
+                {"id": 350, "name": "Apple TV", "logo_path": "/v9SnyvYt0U3KGgBH3Sbh3z4yODe.png"},
+                {"id": 119, "name": "Prime Video", "logo_path": "/gMZdpavHmxFNnLpMHwVxfqeux2g.png"},
             ],
         },
         "PL": {
             "flatrate": [
-                {"id": 1899, "name": "Max", "logo_path": "/jse515m3uB8g4t3zS7d0A1b9.jpg"},
+                {"id": 1899, "name": "HBO Max", "logo_path": "/skypuy7SXuugIQeYg0IglmzoKaS.png"},
                 {"id": 505, "name": "Player", "logo_path": "/8mtdz2Y3NW5NfiSZiBFhngFSy3S.png"},
             ],
             "rent": [
-                {"id": 350, "name": "Apple TV", "logo_path": "/2E03pXt88mPuvE2M97w6J4lA1.jpg"},
-                {"id": 119, "name": "Prime Video", "logo_path": "/p5117uVzD6nF14l4lKkE4o25X8k.jpg"},
+                {"id": 350, "name": "Apple TV", "logo_path": "/v9SnyvYt0U3KGgBH3Sbh3z4yODe.png"},
+                {"id": 119, "name": "Prime Video", "logo_path": "/gMZdpavHmxFNnLpMHwVxfqeux2g.png"},
                 {"id": 35, "name": "Rakuten TV", "logo_path": "/bZvc9dXrXNly7cA0V4D9pR84SqW.jpg"},
             ],
             "buy": [
-                {"id": 350, "name": "Apple TV", "logo_path": "/2E03pXt88mPuvE2M97w6J4lA1.jpg"},
+                {"id": 350, "name": "Apple TV", "logo_path": "/v9SnyvYt0U3KGgBH3Sbh3z4yODe.png"},
                 {"id": 35, "name": "Rakuten TV", "logo_path": "/bZvc9dXrXNly7cA0V4D9pR84SqW.jpg"},
             ],
         },
@@ -400,90 +400,90 @@ OFFLINE_VOD_DATA = {
         "US": {
             "flatrate": [{"id": 531, "name": "Paramount+", "logo_path": "/fi83B1oztoS47xxcemFdPMhIzK.jpg"}],
             "rent": [
-                {"id": 350, "name": "Apple TV", "logo_path": "/2E03pXt88mPuvE2M97w6J4lA1.jpg"},
-                {"id": 119, "name": "Prime Video", "logo_path": "/p5117uVzD6nF14l4lKkE4o25X8k.jpg"},
+                {"id": 350, "name": "Apple TV", "logo_path": "/v9SnyvYt0U3KGgBH3Sbh3z4yODe.png"},
+                {"id": 119, "name": "Prime Video", "logo_path": "/gMZdpavHmxFNnLpMHwVxfqeux2g.png"},
             ],
-            "buy": [{"id": 350, "name": "Apple TV", "logo_path": "/2E03pXt88mPuvE2M97w6J4lA1.jpg"}],
+            "buy": [{"id": 350, "name": "Apple TV", "logo_path": "/v9SnyvYt0U3KGgBH3Sbh3z4yODe.png"}],
         },
         "PL": {
-            "flatrate": [{"id": 1773, "name": "SkyShowtime", "logo_path": "/77zL1G9g9M9k9J9k.jpg"}],
+            "flatrate": [{"id": 1773, "name": "SkyShowtime", "logo_path": "/ube1pVpP3FklRkeyQjlDkkC3tL2.png"}],
             "rent": [
-                {"id": 350, "name": "Apple TV", "logo_path": "/2E03pXt88mPuvE2M97w6J4lA1.jpg"},
-                {"id": 119, "name": "Prime Video", "logo_path": "/p5117uVzD6nF14l4lKkE4o25X8k.jpg"},
+                {"id": 350, "name": "Apple TV", "logo_path": "/v9SnyvYt0U3KGgBH3Sbh3z4yODe.png"},
+                {"id": 119, "name": "Prime Video", "logo_path": "/gMZdpavHmxFNnLpMHwVxfqeux2g.png"},
             ],
-            "buy": [{"id": 350, "name": "Apple TV", "logo_path": "/2E03pXt88mPuvE2M97w6J4lA1.jpg"}],
+            "buy": [{"id": 350, "name": "Apple TV", "logo_path": "/v9SnyvYt0U3KGgBH3Sbh3z4yODe.png"}],
         },
     },
     155: {  # The Dark Knight
         "US": {
-            "flatrate": [{"id": 1899, "name": "Max", "logo_path": "/jse515m3uB8g4t3zS7d0A1b9.jpg"}],
-            "rent": [{"id": 350, "name": "Apple TV", "logo_path": "/2E03pXt88mPuvE2M97w6J4lA1.jpg"}, {"id": 119, "name": "Prime Video", "logo_path": "/p5117uVzD6nF14l4lKkE4o25X8k.jpg"}],
-            "buy": [{"id": 350, "name": "Apple TV", "logo_path": "/2E03pXt88mPuvE2M97w6J4lA1.jpg"}],
+            "flatrate": [{"id": 1899, "name": "HBO Max", "logo_path": "/skypuy7SXuugIQeYg0IglmzoKaS.png"}],
+            "rent": [{"id": 350, "name": "Apple TV", "logo_path": "/v9SnyvYt0U3KGgBH3Sbh3z4yODe.png"}, {"id": 119, "name": "Prime Video", "logo_path": "/gMZdpavHmxFNnLpMHwVxfqeux2g.png"}],
+            "buy": [{"id": 350, "name": "Apple TV", "logo_path": "/v9SnyvYt0U3KGgBH3Sbh3z4yODe.png"}],
         },
         "PL": {
             "flatrate": [
-                {"id": 1899, "name": "Max", "logo_path": "/jse515m3uB8g4t3zS7d0A1b9.jpg"},
+                {"id": 1899, "name": "HBO Max", "logo_path": "/skypuy7SXuugIQeYg0IglmzoKaS.png"},
                 {"id": 505, "name": "Player", "logo_path": "/8mtdz2Y3NW5NfiSZiBFhngFSy3S.png"},
             ],
-            "rent": [{"id": 350, "name": "Apple TV", "logo_path": "/2E03pXt88mPuvE2M97w6J4lA1.jpg"}, {"id": 119, "name": "Prime Video", "logo_path": "/p5117uVzD6nF14l4lKkE4o25X8k.jpg"}],
-            "buy": [{"id": 350, "name": "Apple TV", "logo_path": "/2E03pXt88mPuvE2M97w6J4lA1.jpg"}],
+            "rent": [{"id": 350, "name": "Apple TV", "logo_path": "/v9SnyvYt0U3KGgBH3Sbh3z4yODe.png"}, {"id": 119, "name": "Prime Video", "logo_path": "/gMZdpavHmxFNnLpMHwVxfqeux2g.png"}],
+            "buy": [{"id": 350, "name": "Apple TV", "logo_path": "/v9SnyvYt0U3KGgBH3Sbh3z4yODe.png"}],
         },
     },
     680: {  # Pulp Fiction
         "US": {
-            "flatrate": [{"id": 1899, "name": "Max", "logo_path": "/jse515m3uB8g4t3zS7d0A1b9.jpg"}],
-            "rent": [{"id": 350, "name": "Apple TV", "logo_path": "/2E03pXt88mPuvE2M97w6J4lA1.jpg"}, {"id": 119, "name": "Prime Video", "logo_path": "/p5117uVzD6nF14l4lKkE4o25X8k.jpg"}],
-            "buy": [{"id": 350, "name": "Apple TV", "logo_path": "/2E03pXt88mPuvE2M97w6J4lA1.jpg"}],
+            "flatrate": [{"id": 1899, "name": "HBO Max", "logo_path": "/skypuy7SXuugIQeYg0IglmzoKaS.png"}],
+            "rent": [{"id": 350, "name": "Apple TV", "logo_path": "/v9SnyvYt0U3KGgBH3Sbh3z4yODe.png"}, {"id": 119, "name": "Prime Video", "logo_path": "/gMZdpavHmxFNnLpMHwVxfqeux2g.png"}],
+            "buy": [{"id": 350, "name": "Apple TV", "logo_path": "/v9SnyvYt0U3KGgBH3Sbh3z4yODe.png"}],
         },
         "PL": {
-            "flatrate": [{"id": 1773, "name": "SkyShowtime", "logo_path": "/77zL1G9g9M9k9J9k.jpg"}, {"id": 8, "name": "Netflix", "logo_path": "/pbpMk2JmcoNnQwx5JGp8jWBDjeW.jpg"}],
-            "rent": [{"id": 350, "name": "Apple TV", "logo_path": "/2E03pXt88mPuvE2M97w6J4lA1.jpg"}, {"id": 119, "name": "Prime Video", "logo_path": "/p5117uVzD6nF14l4lKkE4o25X8k.jpg"}],
-            "buy": [{"id": 350, "name": "Apple TV", "logo_path": "/2E03pXt88mPuvE2M97w6J4lA1.jpg"}],
+            "flatrate": [{"id": 1773, "name": "SkyShowtime", "logo_path": "/ube1pVpP3FklRkeyQjlDkkC3tL2.png"}, {"id": 8, "name": "Netflix", "logo_path": "/rK1KljqmbvO9HQa1PBFLILWah72.png"}],
+            "rent": [{"id": 350, "name": "Apple TV", "logo_path": "/v9SnyvYt0U3KGgBH3Sbh3z4yODe.png"}, {"id": 119, "name": "Prime Video", "logo_path": "/gMZdpavHmxFNnLpMHwVxfqeux2g.png"}],
+            "buy": [{"id": 350, "name": "Apple TV", "logo_path": "/v9SnyvYt0U3KGgBH3Sbh3z4yODe.png"}],
         },
     },
     550: {  # Fight Club
         "US": {
             "flatrate": [{"id": 15, "name": "Hulu", "logo_path": "/zxrVdFj005nzAcvfi42xqeBz2DY.jpg"}],
-            "rent": [{"id": 350, "name": "Apple TV", "logo_path": "/2E03pXt88mPuvE2M97w6J4lA1.jpg"}, {"id": 119, "name": "Prime Video", "logo_path": "/p5117uVzD6nF14l4lKkE4o25X8k.jpg"}],
-            "buy": [{"id": 350, "name": "Apple TV", "logo_path": "/2E03pXt88mPuvE2M97w6J4lA1.jpg"}],
+            "rent": [{"id": 350, "name": "Apple TV", "logo_path": "/v9SnyvYt0U3KGgBH3Sbh3z4yODe.png"}, {"id": 119, "name": "Prime Video", "logo_path": "/gMZdpavHmxFNnLpMHwVxfqeux2g.png"}],
+            "buy": [{"id": 350, "name": "Apple TV", "logo_path": "/v9SnyvYt0U3KGgBH3Sbh3z4yODe.png"}],
         },
         "PL": {
-            "flatrate": [{"id": 337, "name": "Disney+", "logo_path": "/97yvRBw1GzX7fT5Y2j7kM8q6Qx.jpg"}],
-            "rent": [{"id": 350, "name": "Apple TV", "logo_path": "/2E03pXt88mPuvE2M97w6J4lA1.jpg"}, {"id": 119, "name": "Prime Video", "logo_path": "/p5117uVzD6nF14l4lKkE4o25X8k.jpg"}],
-            "buy": [{"id": 350, "name": "Apple TV", "logo_path": "/2E03pXt88mPuvE2M97w6J4lA1.jpg"}],
+            "flatrate": [{"id": 337, "name": "Disney+", "logo_path": "/5eZ872CghnHFLB1j8grszbrx0dx.png"}],
+            "rent": [{"id": 350, "name": "Apple TV", "logo_path": "/v9SnyvYt0U3KGgBH3Sbh3z4yODe.png"}, {"id": 119, "name": "Prime Video", "logo_path": "/gMZdpavHmxFNnLpMHwVxfqeux2g.png"}],
+            "buy": [{"id": 350, "name": "Apple TV", "logo_path": "/v9SnyvYt0U3KGgBH3Sbh3z4yODe.png"}],
         },
     },
     13: {  # Forrest Gump
         "US": {
             "flatrate": [{"id": 531, "name": "Paramount+", "logo_path": "/fi83B1oztoS47xxcemFdPMhIzK.jpg"}],
-            "rent": [{"id": 350, "name": "Apple TV", "logo_path": "/2E03pXt88mPuvE2M97w6J4lA1.jpg"}, {"id": 119, "name": "Prime Video", "logo_path": "/p5117uVzD6nF14l4lKkE4o25X8k.jpg"}],
-            "buy": [{"id": 350, "name": "Apple TV", "logo_path": "/2E03pXt88mPuvE2M97w6J4lA1.jpg"}],
+            "rent": [{"id": 350, "name": "Apple TV", "logo_path": "/v9SnyvYt0U3KGgBH3Sbh3z4yODe.png"}, {"id": 119, "name": "Prime Video", "logo_path": "/gMZdpavHmxFNnLpMHwVxfqeux2g.png"}],
+            "buy": [{"id": 350, "name": "Apple TV", "logo_path": "/v9SnyvYt0U3KGgBH3Sbh3z4yODe.png"}],
         },
         "PL": {
-            "flatrate": [{"id": 1773, "name": "SkyShowtime", "logo_path": "/77zL1G9g9M9k9J9k.jpg"}, {"id": 8, "name": "Netflix", "logo_path": "/pbpMk2JmcoNnQwx5JGp8jWBDjeW.jpg"}],
-            "rent": [{"id": 350, "name": "Apple TV", "logo_path": "/2E03pXt88mPuvE2M97w6J4lA1.jpg"}, {"id": 119, "name": "Prime Video", "logo_path": "/p5117uVzD6nF14l4lKkE4o25X8k.jpg"}],
-            "buy": [{"id": 350, "name": "Apple TV", "logo_path": "/2E03pXt88mPuvE2M97w6J4lA1.jpg"}],
+            "flatrate": [{"id": 1773, "name": "SkyShowtime", "logo_path": "/ube1pVpP3FklRkeyQjlDkkC3tL2.png"}, {"id": 8, "name": "Netflix", "logo_path": "/rK1KljqmbvO9HQa1PBFLILWah72.png"}],
+            "rent": [{"id": 350, "name": "Apple TV", "logo_path": "/v9SnyvYt0U3KGgBH3Sbh3z4yODe.png"}, {"id": 119, "name": "Prime Video", "logo_path": "/gMZdpavHmxFNnLpMHwVxfqeux2g.png"}],
+            "buy": [{"id": 350, "name": "Apple TV", "logo_path": "/v9SnyvYt0U3KGgBH3Sbh3z4yODe.png"}],
         },
     },
     1171462: {  # Golden Kamuy
-        "US": {"flatrate": [{"id": 8, "name": "Netflix", "logo_path": "/pbpMk2JmcoNnQwx5JGp8jWBDjeW.jpg"}]},
-        "PL": {"flatrate": [{"id": 8, "name": "Netflix", "logo_path": "/pbpMk2JmcoNnQwx5JGp8jWBDjeW.jpg"}]},
+        "US": {"flatrate": [{"id": 8, "name": "Netflix", "logo_path": "/rK1KljqmbvO9HQa1PBFLILWah72.png"}]},
+        "PL": {"flatrate": [{"id": 8, "name": "Netflix", "logo_path": "/rK1KljqmbvO9HQa1PBFLILWah72.png"}]},
     },
     581644: {  # The Misfits
-        "US": {"flatrate": [{"id": 119, "name": "Prime Video", "logo_path": "/p5117uVzD6nF14l4lKkE4o25X8k.jpg"}]},
-        "PL": {"flatrate": [{"id": 119, "name": "Prime Video", "logo_path": "/p5117uVzD6nF14l4lKkE4o25X8k.jpg"}]},
+        "US": {"flatrate": [{"id": 119, "name": "Prime Video", "logo_path": "/gMZdpavHmxFNnLpMHwVxfqeux2g.png"}]},
+        "PL": {"flatrate": [{"id": 119, "name": "Prime Video", "logo_path": "/gMZdpavHmxFNnLpMHwVxfqeux2g.png"}]},
     },
     5: {  # Four Rooms
-        "US": {"rent": [{"id": 119, "name": "Prime Video", "logo_path": "/p5117uVzD6nF14l4lKkE4o25X8k.jpg"}, {"id": 350, "name": "Apple TV", "logo_path": "/2E03pXt88mPuvE2M97w6J4lA1.jpg"}]},
-        "PL": {"rent": [{"id": 119, "name": "Prime Video", "logo_path": "/p5117uVzD6nF14l4lKkE4o25X8k.jpg"}, {"id": 350, "name": "Apple TV", "logo_path": "/2E03pXt88mPuvE2M97w6J4lA1.jpg"}]},
+        "US": {"rent": [{"id": 119, "name": "Prime Video", "logo_path": "/gMZdpavHmxFNnLpMHwVxfqeux2g.png"}, {"id": 350, "name": "Apple TV", "logo_path": "/v9SnyvYt0U3KGgBH3Sbh3z4yODe.png"}]},
+        "PL": {"rent": [{"id": 119, "name": "Prime Video", "logo_path": "/gMZdpavHmxFNnLpMHwVxfqeux2g.png"}, {"id": 350, "name": "Apple TV", "logo_path": "/v9SnyvYt0U3KGgBH3Sbh3z4yODe.png"}]},
     },
     8195: {  # Ronin
-        "US": {"flatrate": [{"id": 119, "name": "Prime Video", "logo_path": "/p5117uVzD6nF14l4lKkE4o25X8k.jpg"}]},
-        "PL": {"flatrate": [{"id": 119, "name": "Prime Video", "logo_path": "/p5117uVzD6nF14l4lKkE4o25X8k.jpg"}]},
+        "US": {"flatrate": [{"id": 119, "name": "Prime Video", "logo_path": "/gMZdpavHmxFNnLpMHwVxfqeux2g.png"}]},
+        "PL": {"flatrate": [{"id": 119, "name": "Prime Video", "logo_path": "/gMZdpavHmxFNnLpMHwVxfqeux2g.png"}]},
     },
     14: {  # American Beauty
         "US": {"flatrate": [{"id": 531, "name": "Paramount+", "logo_path": "/fi83B1oztoS47xxcemFdPMhIzK.jpg"}]},
-        "PL": {"flatrate": [{"id": 1773, "name": "SkyShowtime", "logo_path": "/77zL1G9g9M9k9J9k.jpg"}]},
+        "PL": {"flatrate": [{"id": 1773, "name": "SkyShowtime", "logo_path": "/ube1pVpP3FklRkeyQjlDkkC3tL2.png"}]},
     },
 }
 

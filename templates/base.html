@@ -5,7 +5,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>{% block title %}Watch Wise 2.0 — {{ "app_tagline"|t:current_lang }}{% endblock %}</title>
-    {% block meta %}{% endblock %}
+    {% block meta %}
+    <meta name="description" content="{{ 'app_tagline'|t:current_lang }}">
+    <meta property="og:site_name" content="Watch Wise">
+    <meta property="og:title" content="Watch Wise 2.0">
+    <meta property="og:description" content="{{ 'app_tagline'|t:current_lang }}">
+    <meta property="og:image" content="{% static 'icons/icon-192.png' %}">
+    {% endblock %}
+    {% block head_scripts %}{% endblock %}
     
     <!-- PWA Web App Manifest & Meta Tags -->
     <link rel="manifest" href="{% url 'pwa_manifest' %}">
@@ -35,10 +42,9 @@
     <script src="{% static 'vendor/htmx-1.9.10.min.js' %}"></script>
 
     <!-- Lucide Icons -->
-    <script src="{% static 'vendor/lucide-1.77.0.min.js' %}"></script>
+    <script src="{% static 'vendor/icons.js' %}"></script>
 
     <!-- Chart.js CDN for Taste DNA -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}' class="min-h-screen flex flex-col justify-between antialiased selection:bg-brand-gold selection:text-black overflow-x-hidden">
 
@@ -73,7 +79,7 @@
                         type="button" 
                         onclick="toggleMobileDrawer()" 
                         class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 text-white transition-all"
-                        aria-label="{{ 'nav_menu'|t:current_lang }}"
+                        aria-label="{{ active_profile_display }} — {{ 'nav_menu'|t:current_lang }}"
                     >
                         <i data-lucide="user" class="w-4 h-4 text-brand-gold"></i>
                         <span class="text-xs font-bold truncate max-w-[65px]">{{ active_profile_display }}</span>
@@ -102,12 +108,12 @@
             <!-- Desktop Full Header (Visible on lg and larger) -->
             <div class="hidden lg:flex items-center justify-between w-full gap-4">
                 <!-- Logo & Profile Switchers -->
-                <div class="flex items-center gap-6 shrink-0">
-                    <a href="{% url 'index' %}" class="flex items-center gap-2 group">
+                <div class="flex items-center gap-4 xl:gap-6 shrink-0">
+                    <a href="{% url 'index' %}" class="flex items-center gap-2 group" aria-label="Watch Wise">
                         <div class="w-10 h-10 rounded-xl bg-brand-gold flex items-center justify-center text-black font-extrabold text-xl shadow-lg shadow-brand-gold/20 group-hover:scale-105 transition-transform">
                             🎬
                         </div>
-                        <div class="flex flex-col">
+                        <div class="hidden xl:flex flex-col">
                             <span class="font-display text-xl font-black tracking-tight text-white group-hover:text-brand-gold transition-colors">
                                 Watch Wise
                             </span>
@@ -119,7 +125,7 @@
                         <!-- Language Switcher Dropdown -->
                         <form action="{% url 'switch_language' %}" method="POST" class="flex items-center gap-1">
                             {% csrf_token %}
-                            <select name="lang" onchange="this.form.submit()" class="bg-white/10 border border-white/10 text-xs text-white font-bold rounded-lg px-2 py-1 focus:outline-none focus:border-brand-gold">
+                            <select name="lang" aria-label="Language" onchange="this.form.submit()" class="bg-white/10 border border-white/10 text-xs text-white font-bold rounded-lg px-2 py-1 focus:outline-none focus:border-brand-gold">
                                 <option value="PL" {% if current_lang == 'PL' %}selected{% endif %} class="bg-gray-900 text-white">🇵🇱 PL</option>
                                 <option value="EN" {% if current_lang == 'EN' %}selected{% endif %} class="bg-gray-900 text-white">🇬🇧 EN</option>
                                 <option value="DE" {% if current_lang == 'DE' %}selected{% endif %} class="bg-gray-900 text-white">🇩🇪 DE</option>
@@ -134,7 +140,7 @@
                         <form action="{% url 'switch_profile' %}" method="POST" class="flex items-center gap-1.5">
                             {% csrf_token %}
                             <i data-lucide="user" class="w-4 h-4 text-brand-gold"></i>
-                            <select name="profile_name" onchange="this.form.submit()" class="bg-white/10 border border-white/10 text-xs text-white rounded-lg px-2 py-1 focus:outline-none focus:border-brand-gold">
+                            <select name="profile_name" aria-label="Profile" onchange="this.form.submit()" class="bg-white/10 border border-white/10 text-xs text-white rounded-lg px-2 py-1 focus:outline-none focus:border-brand-gold">
                                 {% for prof in all_profiles_display %}
                                     <option value="{{ prof.raw }}" {% if prof.raw == active_profile %}selected{% endif %} class="bg-gray-900 text-white">
                                         👤 {{ prof.display }}
@@ -163,7 +169,7 @@
                 </div>
 
                 <!-- Live Search Bar -->
-                <div class="relative w-64 xl:w-80 shrink-0">
+                <div class="relative flex-1 min-w-[9rem] max-w-md">
                     <div class="relative">
                         <input 
                             type="text" 
@@ -181,32 +187,45 @@
                 </div>
 
                 <!-- Nav Links -->
-                <nav class="flex items-center gap-1.5 xl:gap-2 shrink-0">
-                    <a href="{% url 'index' %}" class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-gray-300 hover:text-white hover:bg-white/5 transition-all">
+                {% with cur=request.resolver_match.url_name nav_base="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all" nav_on="bg-white/10 text-white" nav_off="text-gray-300 hover:text-white hover:bg-white/5" %}
+                <nav class="flex items-center gap-1.5 xl:gap-2 shrink-0" aria-label="{{ 'navigation_header'|t:current_lang }}">
+                    <a href="{% url 'index' %}" class="{{ nav_base }} {% if cur == 'index' %}{{ nav_on }}{% else %}{{ nav_off }}{% endif %}"{% if cur == 'index' %} aria-current="page"{% endif %}>
                         <i data-lucide="compass" class="w-3.5 h-3.5 text-brand-gold"></i>
                         <span>{{ "nav_home"|t:current_lang }}</span>
                     </a>
-                    <a href="{% url 'discover' %}" class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-gray-300 hover:text-white hover:bg-white/5 transition-all">
-                        <i data-lucide="sliders" class="w-3.5 h-3.5 text-blue-400"></i>
-                        <span>{{ "nav_discover_pro"|t:current_lang }}</span>
-                    </a>
-                    <a href="{% url 'assistant' %}" class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-gray-300 hover:text-white hover:bg-white/5 transition-all">
-                        <i data-lucide="bot" class="w-3.5 h-3.5 text-emerald-400"></i>
-                        <span>{{ "nav_assistant"|t:current_lang }}</span>
-                    </a>
-                    <a href="{% url 'taste_dna' %}" class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-gray-300 hover:text-white hover:bg-white/5 transition-all">
-                        <i data-lucide="dna" class="w-3.5 h-3.5 text-pink-400"></i>
-                        <span>{{ "nav_taste_dna"|t:current_lang }}</span>
-                    </a>
-                    <a href="{% url 'compare' %}" class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-gray-300 hover:text-white hover:bg-white/5 transition-all">
-                        <i data-lucide="users" class="w-3.5 h-3.5 text-amber-400"></i>
-                        <span>{{ "nav_matchmaker"|t:current_lang }}</span>
-                    </a>
-                    <a href="{% url 'roulette' %}" class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-gray-300 hover:text-white hover:bg-white/5 transition-all">
+                    <a href="{% url 'roulette' %}" class="{{ nav_base }} {% if cur == 'roulette' %}{{ nav_on }}{% else %}{{ nav_off }}{% endif %}"{% if cur == 'roulette' %} aria-current="page"{% endif %}>
                         <i data-lucide="dices" class="w-3.5 h-3.5 text-purple-400"></i>
                         <span>{{ "nav_roulette"|t:current_lang }}</span>
                     </a>
-                    <a href="{% url 'watchlist' %}" class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-gray-300 hover:text-white hover:bg-white/5 transition-all relative">
+
+                    <!-- Secondary tools: a dropdown keeps the header inside its 1280px container -->
+                    <details id="tools-menu" class="relative">
+                        <summary class="{{ nav_base }} cursor-pointer list-none select-none [&::-webkit-details-marker]:hidden {% if cur == 'discover' or cur == 'assistant' or cur == 'taste_dna' or cur == 'compare' %}{{ nav_on }}{% else %}{{ nav_off }}{% endif %}">
+                            <i data-lucide="layout-grid" class="w-3.5 h-3.5 text-blue-400"></i>
+                            <span>{{ "nav_tools"|t:current_lang }}</span>
+                            <i data-lucide="chevron-down" class="w-3 h-3 text-gray-400"></i>
+                        </summary>
+                        <div class="absolute right-0 top-full mt-2 w-56 z-50 rounded-xl border border-white/10 bg-brand-dark/95 backdrop-blur-xl shadow-2xl p-1.5 space-y-0.5">
+                            <a href="{% url 'discover' %}" class="{{ nav_base }} text-sm py-2 {% if cur == 'discover' %}{{ nav_on }}{% else %}{{ nav_off }}{% endif %}"{% if cur == 'discover' %} aria-current="page"{% endif %}>
+                                <i data-lucide="sliders" class="w-4 h-4 text-blue-400"></i>
+                                <span>{{ "nav_discover_pro"|t:current_lang }}</span>
+                            </a>
+                            <a href="{% url 'assistant' %}" class="{{ nav_base }} text-sm py-2 {% if cur == 'assistant' %}{{ nav_on }}{% else %}{{ nav_off }}{% endif %}"{% if cur == 'assistant' %} aria-current="page"{% endif %}>
+                                <i data-lucide="bot" class="w-4 h-4 text-emerald-400"></i>
+                                <span>{{ "nav_assistant"|t:current_lang }}</span>
+                            </a>
+                            <a href="{% url 'taste_dna' %}" class="{{ nav_base }} text-sm py-2 {% if cur == 'taste_dna' %}{{ nav_on }}{% else %}{{ nav_off }}{% endif %}"{% if cur == 'taste_dna' %} aria-current="page"{% endif %}>
+                                <i data-lucide="dna" class="w-4 h-4 text-pink-400"></i>
+                                <span>{{ "nav_taste_dna"|t:current_lang }}</span>
+                            </a>
+                            <a href="{% url 'compare' %}" class="{{ nav_base }} text-sm py-2 {% if cur == 'compare' %}{{ nav_on }}{% else %}{{ nav_off }}{% endif %}"{% if cur == 'compare' %} aria-current="page"{% endif %}>
+                                <i data-lucide="users" class="w-4 h-4 text-amber-400"></i>
+                                <span>{{ "nav_matchmaker"|t:current_lang }}</span>
+                            </a>
+                        </div>
+                    </details>
+
+                    <a href="{% url 'watchlist' %}" class="{{ nav_base }} relative {% if cur == 'watchlist' %}{{ nav_on }}{% else %}{{ nav_off }}{% endif %}"{% if cur == 'watchlist' %} aria-current="page"{% endif %}>
                         <i data-lucide="bookmark" class="w-3.5 h-3.5 text-emerald-400"></i>
                         <span>{{ "nav_watchlist"|t:current_lang }}</span>
                         <span id="watchlist-badge" class="bg-brand-gold text-black text-[10px] font-bold px-1.5 py-0.2 rounded-full">
@@ -227,6 +246,7 @@
                         <span>{{ "pwa_install_app"|t:current_lang }}</span>
                     </button>
                 </nav>
+                {% endwith %}
             </div>
         </div>
     </header>
@@ -284,7 +304,7 @@
                         </div>
                         <span class="font-display text-lg font-black text-white">Watch Wise</span>
                     </div>
-                    <button type="button" onclick="closeMobileDrawer()" class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/15 text-gray-300 hover:text-white flex items-center justify-center border border-white/10 transition-all">
+                    <button type="button" onclick="closeMobileDrawer()" aria-label="{{ 'close_esc'|t:current_lang }}" class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/15 text-gray-300 hover:text-white flex items-center justify-center border border-white/10 transition-all">
                         <i data-lucide="x" class="w-4 h-4"></i>
                     </button>
                 </div>
@@ -298,7 +318,7 @@
                     <!-- Profile Switcher Select -->
                     <form action="{% url 'switch_profile' %}" method="POST">
                         {% csrf_token %}
-                        <select name="profile_name" onchange="this.form.submit()" class="w-full bg-black/50 border border-white/10 text-xs text-white rounded-xl px-3 py-2 focus:outline-none focus:border-brand-gold font-medium">
+                        <select name="profile_name" aria-label="Profile" onchange="this.form.submit()" class="w-full bg-black/50 border border-white/10 text-xs text-white rounded-xl px-3 py-2 focus:outline-none focus:border-brand-gold font-medium">
                             {% for prof in all_profiles_display %}
                                 <option value="{{ prof.raw }}" {% if prof.raw == active_profile %}selected{% endif %} class="bg-gray-900 text-white">
                                     👤 {{ prof.display }}
@@ -403,7 +423,7 @@
                     <span class="text-xs font-semibold text-gray-400">{{ "language"|t:current_lang }}</span>
                     <form action="{% url 'switch_language' %}" method="POST">
                         {% csrf_token %}
-                        <select name="lang" onchange="this.form.submit()" class="bg-white/10 border border-white/10 text-xs text-white font-bold rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-brand-gold">
+                        <select name="lang" aria-label="Language" onchange="this.form.submit()" class="bg-white/10 border border-white/10 text-xs text-white font-bold rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-brand-gold">
                             <option value="PL" {% if current_lang == 'PL' %}selected{% endif %}>🇵🇱 Polski</option>
                             <option value="EN" {% if current_lang == 'EN' %}selected{% endif %}>🇬🇧 English</option>
                             <option value="DE" {% if current_lang == 'DE' %}selected{% endif %}>🇩🇪 Deutsch</option>
@@ -419,14 +439,14 @@
     </div>
 
     <!-- Footer -->
-    <footer class="border-t border-white/10 py-8 px-4 text-center text-xs text-gray-500">
+    <footer class="border-t border-white/10 pt-8 pb-24 lg:pb-8 px-4 text-center text-xs text-gray-400">
         <div class="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
             <div class="flex items-center gap-2">
                 <span class="font-display font-bold text-white text-base">Watch Wise 2.0</span>
                 <span>• {{ "app_tagline"|t:current_lang }}</span>
             </div>
             <div>
-                {{ "data_trailers_via"|t:current_lang }} <a href="https://www.themoviedb.org" target="_blank" class="text-brand-gold hover:underline">TMDB API</a>
+                {{ "data_trailers_via"|t:current_lang }} <a href="https://www.themoviedb.org" target="_blank" class="text-brand-gold underline hover:text-white">TMDB API</a>
             </div>
         </div>
     </footer>
@@ -584,9 +604,32 @@
             }
         });
 
+        // a11y: give unlabeled <select>s the text of their nearby visual label
+        function labelSelects(root) {
+            (root || document).querySelectorAll('select:not([aria-label])').forEach(function(sel) {
+                if (sel.labels && sel.labels.length) return;
+                var box = sel.parentElement, lab = null;
+                for (var i = 0; i < 3 && box && !lab; i++, box = box.parentElement) {
+                    lab = box.querySelector('label');
+                }
+                var txt = (lab ? lab.textContent : sel.name || '').replace(/\s+/g, ' ').trim();
+                if (txt) sel.setAttribute('aria-label', txt);
+            });
+        }
+        document.addEventListener('DOMContentLoaded', function() { labelSelects(); });
+        document.body.addEventListener('htmx:afterSwap', function(e) { labelSelects(e.target); });
+
+        // Header "Tools" dropdown: close on outside click
+        document.addEventListener('click', function(e) {
+            const menu = document.getElementById('tools-menu');
+            if (menu && menu.open && !menu.contains(e.target)) menu.open = false;
+        });
+
         // Close modals and drawer on Escape key
         document.addEventListener('keydown', function(e) {
             if (e.key === 'Escape') {
+                const toolsMenu = document.getElementById('tools-menu');
+                if (toolsMenu) toolsMenu.open = false;
                 const searchDropdown = document.getElementById('search-results-dropdown');
                 if (searchDropdown) searchDropdown.innerHTML = '';
                 const searchDropdownMobile = document.getElementById('search-results-dropdown-mobile');
