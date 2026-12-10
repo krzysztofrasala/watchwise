@@ -19,6 +19,11 @@ SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', os.environ.get('SECRET_KEY', 'd
 
 DEBUG = os.environ.get('DJANGO_DEBUG', 'True' if 'RENDER' not in os.environ else 'False').lower() in ('true', '1')
 
+if not DEBUG and SECRET_KEY.startswith('django-insecure-'):
+    # Sessions are signed with SECRET_KEY: with the public default anyone could forge a profile cookie.
+    import warnings
+    warnings.warn('DJANGO_SECRET_KEY is not set: using the insecure built-in key in production!', stacklevel=1)
+
 ALLOWED_HOSTS = [h.strip() for h in os.environ.get('DJANGO_ALLOWED_HOSTS', '*').split(',') if h.strip()]
 
 INSTALLED_APPS = [
@@ -120,7 +125,7 @@ if not DEBUG:
     SECURE_REDIRECT_EXEMPT = [r'^healthz/?$']
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
-    SECURE_HSTS_SECONDS = int(os.environ.get('DJANGO_HSTS_SECONDS', '3600'))
+    SECURE_HSTS_SECONDS = int(os.environ.get('DJANGO_HSTS_SECONDS', '31536000'))
     SECURE_CONTENT_TYPE_NOSNIFF = True
 
 AUTH_PASSWORD_VALIDATORS = []

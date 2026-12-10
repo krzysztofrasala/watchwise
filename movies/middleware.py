@@ -17,6 +17,7 @@ class LanguageCacheMiddleware:
 
     def __call__(self, request):
         response = self.get_response(request)
+        response.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=()")
         path = request.path
         ctype = response.get("Content-Type", "")
         if path.startswith(("/static/", "/sw.js", "/manifest")) or not ctype.startswith(("text/html", "application/json")):

@@ -1254,3 +1254,17 @@ class PrewarmTests(TestCase):
         from movies.prewarm import warm
 
         warm()  # best effort: must swallow any failure itself
+
+
+class DeploymentHardeningTests(TestCase):
+    def test_admin_is_not_exposed(self):
+        self.assertEqual(Client().get("/admin/").status_code, 404)
+
+    def test_permissions_policy_header(self):
+        self.assertIn("camera=()", Client().get("/healthz").headers["Permissions-Policy"])
+
+    def test_robots_and_custom_404(self):
+        self.assertEqual(Client().get("/robots.txt").status_code, 200)
+        res = Client().get("/definitely-missing/")
+        self.assertEqual(res.status_code, 404)
+        self.assertContains(res, "404", status_code=404)

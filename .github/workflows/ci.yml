@@ -1,0 +1,26 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt pyflakes
+      - name: Lint (pyflakes)
+        run: python -m pyflakes movies config
+      - name: Static files build
+        run: python manage.py collectstatic --no-input
+      - name: Tests
+        # Part of the suite talks to the live TMDB API on purpose: add a repository secret TMDB_API_KEY.
+        env:
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+        run: python manage.py test
