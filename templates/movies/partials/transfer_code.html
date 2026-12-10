@@ -1,6 +1,6 @@
 {% load i18n_tags %}
 {% if nothing_to_transfer %}
-<p class="text-xs text-amber-300 bg-amber-500/10 border border-amber-500/20 rounded-xl px-3 py-2">{{ "transfer_nothing"|t:current_lang }}</p>
+{% include "movies/partials/transfer_empty.html" %}
 {% else %}
 <div class="space-y-3 text-center">
     <div id="transfer-qr" class="mx-auto w-44 h-44 bg-white rounded-2xl p-2" role="img" aria-label="QR"></div>

@@ -1,0 +1,8 @@
+{% load i18n_tags %}
+<div class="space-y-3">
+    <p class="text-xs text-amber-300 bg-amber-500/10 border border-amber-500/20 rounded-xl px-3 py-2">{{ "transfer_nothing"|t:current_lang }}</p>
+    <a href="{% url 'index' %}" class="w-full px-4 py-2 rounded-xl bg-brand-gold text-black text-xs font-bold hover:bg-yellow-400 flex items-center justify-center gap-2 transition-colors">
+        <i data-lucide="compass" class="w-4 h-4"></i>
+        <span>{{ "transfer_nothing_cta"|t:current_lang }}</span>
+    </a>
+</div>

@@ -36,6 +36,7 @@ def transfer_page(request):
         if code:
             return redirect("transfer_detail", code=code)
         ctx["code_error"] = True
+    ctx["profile_empty"] = transfer.is_empty(transfer.snapshot(request.session))
     return render(request, "movies/transfer.html", ctx)
 
 

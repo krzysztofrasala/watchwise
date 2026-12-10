@@ -20,6 +20,9 @@
             </h2>
             <p class="text-xs text-gray-300">{{ "transfer_send_desc"|t:current_lang }}</p>
             <div id="transfer-code-box">
+                {% if profile_empty %}
+                {% include "movies/partials/transfer_empty.html" %}
+                {% else %}
                 <button
                     type="button"
                     hx-post="{% url 'transfer_create' %}"
@@ -30,6 +33,7 @@
                     <i data-lucide="qr-code" class="w-4 h-4"></i>
                     <span>{{ "transfer_show_code"|t:current_lang }}</span>
                 </button>
+                {% endif %}
             </div>
         </section>
 
@@ -47,10 +51,11 @@
                     autocomplete="off"
                     autocapitalize="characters"
                     spellcheck="false"
-                    placeholder="ABCD-EFGH"
+                    placeholder="{{ 'transfer_code_placeholder'|t:current_lang }}"
                     aria-label="{{ 'transfer_code_label'|t:current_lang }}"
                     class="w-full bg-black/50 border border-white/10 rounded-xl px-3 py-2 text-center text-lg font-black tracking-[0.25em] text-white uppercase placeholder-gray-500 focus:outline-none focus:border-brand-gold"
                 >
+                <p class="text-[11px] text-gray-400">{{ "transfer_code_hint"|t:current_lang }}</p>
                 {% if code_error %}
                 <p class="text-xs text-red-300">{{ "transfer_code_invalid"|t:current_lang }}</p>
                 {% endif %}

@@ -1138,7 +1138,19 @@ class TransferFlowTests(TestCase):
     def test_empty_profile_has_nothing_to_move(self):
         res = Client().post(reverse("transfer_create"))
         self.assertContains(res, i18n.t("transfer_nothing", "PL"))
+        self.assertContains(res, i18n.t("transfer_nothing_cta", "PL"))
         self.assertNotIn("qrcode(0", res.content.decode())
+
+    def test_page_explains_an_empty_profile_up_front_and_never_shows_a_fake_code(self):
+        empty = Client().get(reverse("transfer")).content.decode()
+        self.assertIn(i18n.t("transfer_nothing", "PL"), empty)
+        self.assertNotIn('hx-post="/transfer/create/"', empty)         # nothing to click: no dead-end button
+        filled = self.computer.get(reverse("transfer")).content.decode()
+        self.assertIn('hx-post="/transfer/create/"', filled)
+        self.assertNotIn(i18n.t("transfer_nothing", "PL"), filled)
+        for page in (empty, filled):
+            self.assertNotIn('placeholder="ABCD-EFGH"', page)           # the example must not look like a real code
+            self.assertIn(i18n.t("transfer_code_hint", "PL"), page)
 
     def test_rate_limits(self):
         from .views.transfer import CREATE_LIMIT, LOOKUP_LIMIT
@@ -1152,7 +1164,10 @@ class TransferFlowTests(TestCase):
     def test_every_language_renders_both_pages(self):
         code, _ = self.create_code()
         for lang in ("PL", "EN", "DE", "ES", "FR", "IT", "UK"):
-            client = Client()
-            client.post(reverse("switch_language"), {"lang": lang})
-            self.assertIn(i18n.t("transfer_show_code", lang), client.get(reverse("transfer")).content.decode())
-            self.assertIn(i18n.t("transfer_accept_btn", lang), client.get(reverse("transfer_detail", args=[code])).content.decode())
+            self.computer.post(reverse("switch_language"), {"lang": lang})  # this client has data to move
+            self.assertIn(i18n.t("transfer_show_code", lang), self.computer.get(reverse("transfer")).content.decode())
+            self.assertIn(i18n.t("transfer_accept_btn", lang), self.computer.get(reverse("transfer_detail", args=[code])).content.decode())
+            empty = Client()
+            empty.post(reverse("switch_language"), {"lang": lang})
+            from django.utils.html import escape
+            self.assertIn(escape(i18n.t("transfer_nothing", lang)), empty.get(reverse("transfer")).content.decode())
