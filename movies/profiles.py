@@ -335,6 +335,53 @@ def set_movie_rating(session: dict[str, Any], movie_id: int, stars: int) -> dict
     return ratings
 
 
+def merge_profile_data(session: dict[str, Any], data: dict[str, Any]) -> dict[str, int]:
+    """Merge another device's profile into the active profile without losing anything local.
+
+    Watched and watchlist ids are unioned (a watched title never stays on the watchlist), ratings only fill gaps
+    so a rating given on this device wins, and the streaming services are taken from the other device.
+    Returns how many watchlist / watched / rated titles were added.
+    """
+    incoming = _normalize_profile_dict(data)
+    profiles = get_profile_data(session)
+    active = get_active_profile_name(session)
+    if active not in profiles:
+        profiles[active] = {"watchlist": [], "watched": [], "ratings": {},
+                            "vod_subscriptions": list(DEFAULT_VOD_SUBSCRIPTIONS)}
+    profile = profiles[active]
+
+    watched = profile.setdefault("watched", [])
+    added_watched = 0
+    for mid in incoming["watched"]:
+        if mid not in watched:
+            watched.append(mid)
+            added_watched += 1
+
+    watchlist = [mid for mid in profile.setdefault("watchlist", []) if mid not in watched]
+    added_watchlist = 0
+    for mid in incoming["watchlist"]:
+        if mid not in watchlist and mid not in watched:
+            watchlist.append(mid)
+            added_watchlist += 1
+    profile["watchlist"] = watchlist
+
+    ratings = profile.setdefault("ratings", {})
+    added_ratings = 0
+    for mid, stars in incoming["ratings"].items():
+        if mid not in ratings:
+            ratings[mid] = stars
+            added_ratings += 1
+
+    if incoming["vod_subscriptions"]:
+        profile["vod_subscriptions"] = incoming["vod_subscriptions"]
+
+    session["profiles"] = profiles
+    session["watchlist"] = watchlist
+    if hasattr(session, "modified"):
+        session.modified = True
+    return {"watchlist": added_watchlist, "watched": added_watched, "ratings": added_ratings}
+
+
 def export_profiles_data(session: dict[str, Any]) -> dict[str, Any]:
     """Return exportable JSON-safe dictionary of user profiles, ratings, watchlists, watched, and VOD subscriptions."""
     get_profile_data(session)

@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+{% load i18n_tags %}
+
+{% block title %}{{ "transfer_title"|t:current_lang }} — Watch Wise 2.0{% endblock %}
+
+{% block content %}
+<div class="py-4 max-w-lg mx-auto">
+    {% if invalid %}
+    <div class="glass-panel rounded-3xl border border-white/10 p-8 text-center space-y-4">
+        <i data-lucide="timer-off" class="w-10 h-10 text-gray-400 mx-auto"></i>
+        <h1 class="text-xl font-black text-white">{{ "transfer_expired_title"|t:current_lang }}</h1>
+        <p class="text-sm text-gray-400">{{ "transfer_expired_desc"|t:current_lang }}</p>
+        <a href="{% url 'transfer' %}" class="inline-flex px-4 py-2 rounded-xl bg-brand-gold text-black text-xs font-bold hover:bg-yellow-400 transition-colors">{{ "transfer_title"|t:current_lang }}</a>
+    </div>
+    {% else %}
+    <div class="glass-panel rounded-3xl border border-white/10 p-6 sm:p-8 space-y-5">
+        <h1 class="text-xl font-black text-white flex items-center gap-2.5">
+            <i data-lucide="smartphone" class="w-6 h-6 text-brand-gold"></i> {{ "transfer_title"|t:current_lang }}
+        </h1>
+        <ul class="grid grid-cols-3 gap-2 text-center">
+            <li class="rounded-2xl bg-white/5 border border-white/10 p-3">
+                <div class="text-2xl font-black text-white">{{ summary.watchlist }}</div>
+                <div class="text-[11px] text-gray-400">{{ "tab_to_watch"|t:current_lang }}</div>
+            </li>
+            <li class="rounded-2xl bg-white/5 border border-white/10 p-3">
+                <div class="text-2xl font-black text-white">{{ summary.watched }}</div>
+                <div class="text-[11px] text-gray-400">{{ "tab_watched"|t:current_lang }}</div>
+            </li>
+            <li class="rounded-2xl bg-white/5 border border-white/10 p-3">
+                <div class="text-2xl font-black text-white">{{ summary.ratings }}</div>
+                <div class="text-[11px] text-gray-400">{{ "transfer_ratings"|t:current_lang }}</div>
+            </li>
+        </ul>
+        <p class="text-xs text-gray-300">{{ "transfer_merge_note"|t:current_lang }}</p>
+        <div id="transfer-accept">
+            <button
+                type="button"
+                hx-post="{% url 'transfer_accept' code %}"
+                hx-target="#transfer-accept"
+                hx-swap="innerHTML"
+                class="w-full px-4 py-2.5 rounded-xl bg-brand-gold text-black text-sm font-bold hover:bg-yellow-400 flex items-center justify-center gap-2 transition-colors shadow-md"
+            >
+                <i data-lucide="download" class="w-4 h-4"></i>
+                <span>{{ "transfer_accept_btn"|t:current_lang }}</span>
+            </button>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

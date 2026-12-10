@@ -1,0 +1,26 @@
+{% load i18n_tags %}
+{% if nothing_to_transfer %}
+<p class="text-xs text-amber-300 bg-amber-500/10 border border-amber-500/20 rounded-xl px-3 py-2">{{ "transfer_nothing"|t:current_lang }}</p>
+{% else %}
+<div class="space-y-3 text-center">
+    <div id="transfer-qr" class="mx-auto w-44 h-44 bg-white rounded-2xl p-2" role="img" aria-label="QR"></div>
+    <div class="text-2xl font-black tracking-[0.25em] text-brand-gold select-all">{{ code }}</div>
+    <p class="text-xs text-gray-300">
+        {{ "transfer_summary"|t:current_lang }}: {{ summary.watchlist }} / {{ summary.watched }} / {{ summary.ratings }}
+    </p>
+    <p class="text-[11px] text-gray-400">{{ "transfer_valid_minutes"|t:current_lang }}: {{ minutes }}</p>
+    <a href="{{ transfer_url }}" class="block text-[11px] text-gray-400 hover:text-white break-all underline">{{ transfer_url }}</a>
+    <script>
+        (function () {
+            var box = document.getElementById('transfer-qr');
+            if (!box || typeof qrcode !== 'function') return;
+            var qr = qrcode(0, 'M');
+            qr.addData('{{ transfer_url|escapejs }}');
+            qr.make();
+            box.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
+            var svg = box.querySelector('svg');
+            if (svg) { svg.setAttribute('width', '100%'); svg.setAttribute('height', '100%'); }
+        })();
+    </script>
+</div>
+{% endif %}

@@ -143,6 +143,9 @@
                             </select>
                         </form>
                         <button type="button" onclick="document.getElementById('desktop-new-profile-form').classList.toggle('hidden')" title="{{ 'create_profile_btn'|t:current_lang }}" class="w-6 h-6 rounded-lg bg-white/10 hover:bg-brand-gold hover:text-black text-gray-300 flex items-center justify-center border border-white/10 text-xs font-bold transition-colors">+</button>
+                        <a href="{% url 'transfer' %}" title="{{ 'nav_transfer'|t:current_lang }}" aria-label="{{ 'nav_transfer'|t:current_lang }}" class="w-6 h-6 rounded-lg bg-white/10 hover:bg-brand-gold hover:text-black text-gray-300 flex items-center justify-center border border-white/10 transition-colors">
+                            <i data-lucide="smartphone" class="w-3.5 h-3.5"></i>
+                        </a>
                         <form id="desktop-new-profile-form" action="{% url 'create_profile' %}" method="POST" class="hidden flex items-center gap-1">
                             {% csrf_token %}
                             <input type="text" name="new_profile_name" maxlength="30" required placeholder="{{ 'new_profile_placeholder'|t:current_lang }}" class="w-28 bg-black/70 border border-white/15 rounded-lg px-2 py-1 text-xs text-white placeholder-gray-400 focus:outline-none focus:border-brand-gold">
@@ -363,6 +366,12 @@
                     <i data-lucide="tv" class="w-4 h-4"></i>
                     <span>{{ "my_vod_subscriptions"|t:current_lang }}</span>
                 </button>
+
+                <!-- Move profile to another device -->
+                <a href="{% url 'transfer' %}" class="w-full px-4 py-3 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 text-gray-200 text-xs font-extrabold flex items-center justify-center gap-2 transition-all">
+                    <i data-lucide="smartphone" class="w-4 h-4 text-brand-gold"></i>
+                    <span>{{ "nav_transfer"|t:current_lang }}</span>
+                </a>
 
                 <!-- PWA Install Section (Mobile Drawer) -->
                 <div id="pwa-install-container-mobile" class="space-y-2 pt-1">

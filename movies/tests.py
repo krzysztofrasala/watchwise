@@ -1047,3 +1047,112 @@ class SharedListFlowTests(TestCase):
 
     def test_invalid_link_has_no_preview_tags(self):
         self.assertNotIn("og:title", Client().get("/shared/NOT-A-TOKEN/").content.decode())
+
+
+class TransferCodeTests(TestCase):
+    def test_codes_are_normalised_and_strict(self):
+        from . import transfer
+        self.assertEqual(transfer.normalize_code(" abcd-efgh "), "ABCDEFGH")
+        self.assertEqual(transfer.format_code("ABCDEFGH"), "ABCD-EFGH")
+        for bad in (None, "", "ABCD", "ABCD-EFGHJ", "ABCD-EFG0", "ABCD-EFGI", "ABCD-EFG!", "../../x"):
+            self.assertIsNone(transfer.normalize_code(bad), bad)
+
+    def test_code_is_single_use_and_unique(self):
+        from django.core.cache import cache
+        from . import transfer
+        cache.clear()
+        code = transfer.store({"name": "x", "watchlist": [1], "watched": [], "ratings": {}, "vod_subscriptions": []})
+        self.assertEqual(transfer.peek(code)["watchlist"], [1])
+        self.assertIsNotNone(transfer.consume(code))
+        self.assertIsNone(transfer.consume(code))
+        self.assertIsNone(transfer.peek(code))
+        self.assertEqual(len({transfer.store({"name": str(i)}) for i in range(50)}), 50)
+
+    def test_merge_never_loses_local_data(self):
+        session = {}
+        profiles.get_profile_data(session)
+        profiles.toggle_watchlist_item(session, 1)
+        profiles.toggle_watched_item(session, 2)
+        profiles.set_movie_rating(session, 2, 5)
+        profiles.set_vod_subscriptions(session, [8])
+        counts = profiles.merge_profile_data(session, {
+            "watchlist": [1, 3, 2], "watched": [4], "ratings": {"2": 1, "4": 3, "junk": 9},
+            "vod_subscriptions": [119, 350]})
+        profile = session["profiles"][session["active_profile"]]
+        self.assertEqual(profile["watchlist"], [1, 3])          # 2 is watched locally, 4 is watched remotely
+        self.assertEqual(sorted(profile["watched"]), [2, 4])
+        self.assertEqual(profile["ratings"], {2: 5, 4: 3})       # local rating wins, gaps are filled
+        self.assertEqual(profile["vod_subscriptions"], [119, 350])
+        self.assertEqual(counts, {"watchlist": 1, "watched": 1, "ratings": 1})
+
+
+class TransferFlowTests(TestCase):
+    def setUp(self):
+        from django.core.cache import cache
+        cache.clear()
+        self.computer, self.phone = Client(), Client()
+        for mid in (603, 27205):
+            self.computer.post(reverse("toggle_watchlist", args=[mid]))
+        self.computer.post(reverse("toggle_watched", args=[155]))
+        self.computer.post(reverse("rate_movie", args=[155]), {"stars": "4"})
+        self.phone.post(reverse("toggle_watchlist", args=[999]))
+
+    def create_code(self, client=None):
+        import re
+        html = (client or self.computer).post(reverse("transfer_create")).content.decode()
+        return re.search(r"\b([A-Z2-9]{4})-([A-Z2-9]{4})\b", html).expand(r"\1\2"), html
+
+    def test_computer_to_phone_roundtrip(self):
+        code, html = self.create_code()
+        self.assertIn("qrcode(0", html)
+        self.assertIn(f"/transfer/{code}/", html)
+
+        page = self.phone.get(reverse("transfer_detail", args=[code]))
+        self.assertEqual(page.status_code, 200)
+        self.assertContains(page, i18n.t("transfer_accept_btn", "PL"))
+        # looking is free: previews and crawlers must not use the code up
+        self.assertEqual(self.phone.get(reverse("transfer_detail", args=[code])).status_code, 200)
+
+        res = self.phone.post(reverse("transfer_accept", args=[code]))
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(json.loads(res["HX-Trigger"])["watchlistChanged"]["count"], 3)
+        profile = self.phone.session["profiles"][self.phone.session["active_profile"]]
+        self.assertEqual(profile["watchlist"], [999, 603, 27205])
+        self.assertEqual(profile["watched"], [155])
+        self.assertEqual(profiles.get_active_ratings(self.phone.session), {155: 4})
+
+        again = self.phone.get(reverse("transfer_detail", args=[code]))
+        self.assertContains(again, i18n.t("transfer_expired_title", "PL"), status_code=404)
+        replay = Client().post(reverse("transfer_accept", args=[code]))
+        self.assertContains(replay, i18n.t("transfer_expired_desc", "PL"))
+
+    def test_typed_code_is_forgiving_and_bad_codes_are_rejected(self):
+        code, _ = self.create_code()
+        typed = f"{code[:4].lower()} {code[4:]}"
+        res = self.phone.get(reverse("transfer"), {"code": typed})
+        self.assertRedirects(res, reverse("transfer_detail", args=[code]), fetch_redirect_response=False)
+        bad = self.phone.get(reverse("transfer"), {"code": "nope"})
+        self.assertContains(bad, i18n.t("transfer_code_invalid", "PL"))
+        self.assertEqual(self.phone.get("/transfer/AAAAAAAA/").status_code, 404)
+
+    def test_empty_profile_has_nothing_to_move(self):
+        res = Client().post(reverse("transfer_create"))
+        self.assertContains(res, i18n.t("transfer_nothing", "PL"))
+        self.assertNotIn("qrcode(0", res.content.decode())
+
+    def test_rate_limits(self):
+        from .views.transfer import CREATE_LIMIT, LOOKUP_LIMIT
+        for _ in range(CREATE_LIMIT):
+            self.assertEqual(self.computer.post(reverse("transfer_create")).status_code, 200)
+        self.assertEqual(self.computer.post(reverse("transfer_create")).status_code, 429)
+        for _ in range(LOOKUP_LIMIT):
+            self.assertEqual(self.phone.get("/transfer/AAAAAAAA/").status_code, 404)
+        self.assertEqual(self.phone.get("/transfer/AAAAAAAA/").status_code, 429)
+
+    def test_every_language_renders_both_pages(self):
+        code, _ = self.create_code()
+        for lang in ("PL", "EN", "DE", "ES", "FR", "IT", "UK"):
+            client = Client()
+            client.post(reverse("switch_language"), {"lang": lang})
+            self.assertIn(i18n.t("transfer_show_code", lang), client.get(reverse("transfer")).content.decode())
+            self.assertIn(i18n.t("transfer_accept_btn", lang), client.get(reverse("transfer_detail", args=[code])).content.decode())
