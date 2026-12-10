@@ -16,6 +16,15 @@
 
         <!-- Right Side: VOD Subscriptions Manager Button -->
         <div class="flex items-center gap-2">
+            <button
+                type="button"
+                hx-get="{% url 'share_modal' %}"
+                hx-target="#share-modal-container"
+                class="w-full sm:w-auto justify-center px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white text-xs font-bold flex items-center gap-2 transition-all shadow-sm group hover:border-emerald-500/40"
+            >
+                <i data-lucide="share-2" class="w-4 h-4 text-emerald-400 group-hover:scale-110 transition-transform"></i>
+                <span>{{ "share_btn"|t:current_lang }}</span>
+            </button>
             <button 
                 type="button"
                 hx-get="{% url 'vod_subscription_modal' %}" 
@@ -83,6 +92,7 @@
 
     <!-- Container for VOD Modal -->
     <div id="vod-modal-container"></div>
+    <div id="share-modal-container"></div>
 </div>
 
 <script>

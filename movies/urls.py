@@ -1,5 +1,5 @@
 from django.urls import path
-from .views import assistant, catalog, discover, insights, preferences, pwa, roulette, watchlist
+from .views import assistant, catalog, discover, insights, preferences, pwa, roulette, sharing, watchlist
 
 urlpatterns = [
     path('', catalog.index, name='index'),
@@ -17,6 +17,9 @@ urlpatterns = [
     path('watchlist/vod-modal/', watchlist.vod_subscription_modal_partial, name='vod_subscription_modal'),
     path('watchlist/set-vod-subscriptions/', watchlist.set_vod_subscriptions_view, name='set_vod_subscriptions'),
     path('watchlist/vod-alerts/badge/', watchlist.vod_alerts_badge, name='vod_alerts_badge'),
+    path('share/', sharing.share_modal, name='share_modal'),
+    path('shared/<str:token>/', sharing.shared_list, name='shared_list'),
+    path('shared/<str:token>/import/', sharing.import_shared, name='import_shared'),
     path('watchlist/vod-alerts/dismiss/', watchlist.dismiss_vod_alerts, name='dismiss_vod_alerts'),
     path('rate/<int:movie_id>/', watchlist.rate_movie, name='rate_movie'),
     path('discover/', discover.discover, name='discover'),

@@ -182,6 +182,37 @@ def toggle_watchlist_item(session: dict[str, Any], movie_id: int) -> tuple[bool,
     return added, len(watchlist)
 
 
+def add_watchlist_items(session: dict[str, Any], movie_ids: list[int]) -> tuple[int, int]:
+    """Append ids that are neither on the watchlist nor already watched. Returns (added, watchlist size)."""
+    profiles = get_profile_data(session)
+    active = get_active_profile_name(session)
+
+    if active not in profiles:
+        profiles[active] = {
+            "watchlist": [],
+            "watched": [],
+            "ratings": {},
+            "vod_subscriptions": list(DEFAULT_VOD_SUBSCRIPTIONS),
+        }
+
+    watchlist = profiles[active]["watchlist"]
+    watched = set(profiles[active].get("watched", []))
+    added = 0
+    for raw in movie_ids:
+        mid = int(raw)
+        if mid in watchlist or mid in watched:
+            continue
+        watchlist.append(mid)
+        added += 1
+
+    profiles[active]["watchlist"] = watchlist
+    session["profiles"] = profiles
+    session["watchlist"] = watchlist
+    if hasattr(session, "modified"):
+        session.modified = True
+    return added, len(watchlist)
+
+
 def get_active_watched(session: dict[str, Any]) -> list[int]:
     profiles = get_profile_data(session)
     active = get_active_profile_name(session)

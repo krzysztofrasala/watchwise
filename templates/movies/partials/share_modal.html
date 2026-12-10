@@ -1,0 +1,64 @@
+{% load i18n_tags %}
+<div id="share-modal" class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-md animate-fade-in" onclick="if(event.target === this) this.remove()">
+    <div class="glass-panel w-full max-w-lg rounded-2xl sm:rounded-3xl border border-white/10 shadow-2xl p-5 sm:p-6 md:p-8 space-y-5 relative overflow-y-auto max-h-[90vh]" onclick="event.stopPropagation()">
+        <div class="absolute -top-20 -right-20 w-48 h-48 bg-emerald-500/15 rounded-full blur-3xl pointer-events-none"></div>
+
+        <div class="flex items-start justify-between border-b border-white/10 pb-4 relative z-10">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-2xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center border border-emerald-500/30 shadow-lg">
+                    <i data-lucide="share-2" class="w-5 h-5"></i>
+                </div>
+                <h2 class="text-xl font-black text-white tracking-tight">{{ "share_title"|t:current_lang }}</h2>
+            </div>
+            <button
+                type="button"
+                onclick="document.getElementById('share-modal').remove()"
+                class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/15 text-gray-400 hover:text-white flex items-center justify-center transition-all border border-white/10"
+                aria-label="{{ 'share_close'|t:current_lang }}"
+            >
+                <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+        </div>
+
+        <div class="space-y-4 relative z-10">
+            {% if share_url %}
+            <p class="text-xs text-gray-300">{{ "share_desc"|t:current_lang }}</p>
+            <div class="flex flex-col sm:flex-row gap-2">
+                <input
+                    id="share-url"
+                    type="text"
+                    readonly
+                    value="{{ share_url }}"
+                    onclick="this.select()"
+                    class="flex-1 min-w-0 bg-black/50 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-brand-gold"
+                >
+                <button
+                    type="button"
+                    data-done="{{ 'share_copied'|t:current_lang }}"
+                    onclick="var b=this,i=document.getElementById('share-url');i.select();(navigator.clipboard?navigator.clipboard.writeText(i.value):Promise.reject()).then(function(){showToast(b.dataset.done,'','success')}).catch(function(){try{document.execCommand('copy');showToast(b.dataset.done,'','success')}catch(e){}})"
+                    class="px-4 py-2 rounded-xl bg-brand-gold text-black text-xs font-bold hover:bg-yellow-400 flex items-center justify-center gap-1.5 transition-colors shrink-0"
+                >
+                    <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                    <span>{{ "share_copy"|t:current_lang }}</span>
+                </button>
+            </div>
+            <button
+                type="button"
+                id="share-native"
+                data-title="{{ 'share_title'|t:current_lang }}"
+                onclick="navigator.share({title:this.dataset.title,url:document.getElementById('share-url').value}).catch(function(){})"
+                class="hidden w-full px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white text-xs font-bold items-center justify-center gap-1.5 transition-all"
+            >
+                <i data-lucide="send" class="w-3.5 h-3.5 text-emerald-400"></i>
+                <span>{{ "share_native"|t:current_lang }}</span>
+            </button>
+            <script>
+                if (navigator.share) { var n = document.getElementById('share-native'); n.classList.remove('hidden'); n.classList.add('flex'); }
+            </script>
+            <p class="text-[11px] text-gray-400">{{ "shared_total"|t:current_lang }}: {{ share_count }}{% if share_dropped %} · {{ "share_truncated"|t:current_lang }} ({{ share_max }}){% endif %}</p>
+            {% else %}
+            <p class="text-sm text-gray-300">{{ "share_empty"|t:current_lang }}</p>
+            {% endif %}
+        </div>
+    </div>
+</div>

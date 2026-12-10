@@ -1,15 +1,14 @@
 """Watchlist, watched list, ratings and VOD subscription settings."""
 
 import json
-from concurrent.futures import ThreadPoolExecutor
 
 from django.shortcuts import render, redirect
 from django.http import JsonResponse, HttpResponse
 from django.template.loader import render_to_string
 from django.views.decorators.http import require_GET, require_POST
 
-from .. import services, tmdb, profiles, i18n, vod_alerts
-from .common import get_base_context, prepare_movie_item
+from .. import tmdb, profiles, i18n, vod_alerts
+from .common import get_base_context, prepare_movie_item, resolve_movies
 
 
 def get_watchlist_data(request) -> dict:
@@ -35,69 +34,7 @@ def get_watchlist_data(request) -> dict:
         except (ValueError, TypeError):
             continue
 
-    resolved_movies: dict[int, dict] = {}
-    missing_ids: list[int] = []
-
-    # 1. Fast O(1) lookup in local dataset
-    for mid_int in parsed_ids:
-        m = services.get_movie_by_id(mid_int, lang=lang)
-        if m:
-            resolved_movies[mid_int] = dict(m)
-        else:
-            missing_ids.append(mid_int)
-
-    # 2. Parallel fetch for items outside local dataset (e.g. TV series or TMDB-only movies)
-    if missing_ids:
-        def _fetch_external(mid: int):
-            tmdb_info = tmdb.fetch_movie_details(mid, lang=lang)
-            if tmdb_info:
-                return mid, {
-                    "movie_id": mid,
-                    "title": tmdb_info.get("title", ""),
-                    "year": tmdb_info.get("year"),
-                    "poster_path": tmdb_info.get("poster_path"),
-                    "backdrop_path": tmdb_info.get("backdrop_path"),
-                    "poster_url": tmdb_info.get("poster_url"),
-                    "backdrop_url": tmdb_info.get("backdrop_url"),
-                    "vote_average": tmdb_info.get("vote_average", 0.0),
-                    "overview": tmdb_info.get("overview", ""),
-                    "vod_flatrate": tmdb_info.get("vod_flatrate", []),
-                    "vod_rent": tmdb_info.get("vod_rent", []),
-                    "vod_buy": tmdb_info.get("vod_buy", []),
-                    "vod_providers": tmdb_info.get("vod_providers", []),
-                    "justwatch_url": tmdb_info.get("justwatch_url"),
-                    "is_tv": tmdb_info.get("is_tv", False),
-                    "tv_info": tmdb_info.get("tv_info", ""),
-                }
-            return mid, None
-
-        with ThreadPoolExecutor(max_workers=min(len(missing_ids), 8)) as executor:
-            for mid, m in executor.map(_fetch_external, missing_ids):
-                if m:
-                    resolved_movies[mid] = m
-
-    # 3. Enrich local movies with TMDB VOD providers if not already present
-    need_vod_enrichment = [mid for mid in parsed_ids if mid in resolved_movies and "vod_flatrate" not in resolved_movies[mid]]
-    if need_vod_enrichment:
-        def _fetch_vod(mid: int):
-            t_info = tmdb.fetch_vod_info(mid, lang=lang, title=resolved_movies[mid].get("title") or "")
-            return (
-                mid,
-                t_info.get("vod_flatrate", []),
-                t_info.get("vod_rent", []),
-                t_info.get("vod_buy", []),
-                t_info.get("vod_providers", []),
-                t_info.get("justwatch_url"),
-            )
-
-        with ThreadPoolExecutor(max_workers=min(len(need_vod_enrichment), 8)) as executor:
-            for mid, flat_list, rent_list, buy_list, all_list, jw_url in executor.map(_fetch_vod, need_vod_enrichment):
-                if mid in resolved_movies:
-                    resolved_movies[mid]["vod_flatrate"] = flat_list
-                    resolved_movies[mid]["vod_rent"] = rent_list
-                    resolved_movies[mid]["vod_buy"] = buy_list
-                    resolved_movies[mid]["vod_providers"] = all_list
-                    resolved_movies[mid]["justwatch_url"] = jw_url
+    resolved_movies = resolve_movies(parsed_ids, lang)
 
     # Preferences: only included with subscription (flatrate) vs rent/buy
     only_subs = request.GET.get("only_subs", "1").strip() in ["1", "true", "True"]

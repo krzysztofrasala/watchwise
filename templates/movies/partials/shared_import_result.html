@@ -1,0 +1,11 @@
+{% load i18n_tags %}
+<div id="shared-import" class="flex flex-col sm:flex-row sm:items-center gap-3">
+    <div class="flex items-center gap-2 text-sm font-bold {% if imported %}text-emerald-300{% else %}text-gray-300{% endif %}">
+        <i data-lucide="{% if imported %}check-circle-2{% else %}info{% endif %}" class="w-4 h-4"></i>
+        <span>{% if imported %}{{ "shared_imported_label"|t:current_lang }}: {{ imported }}{% else %}{{ "shared_import_none"|t:current_lang }}{% endif %}</span>
+    </div>
+    <a href="{% url 'watchlist' %}" class="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-all">
+        <i data-lucide="bookmark" class="w-3.5 h-3.5 text-emerald-400"></i>
+        <span>{{ "shared_go_watchlist"|t:current_lang }}</span>
+    </a>
+</div>

@@ -893,3 +893,132 @@ class VodAlertFlowTests(TestCase):
         self.providers[603] = [self.NETFLIX]
         self.client.post(reverse("switch_language"), {"lang": "EN"})  # PL -> US providers
         self.assertNotIn(">1</span>", self.badge())
+
+
+class SharingCodecTests(TestCase):
+    def test_roundtrip_keeps_order_and_drops_duplicates(self):
+        from .sharing import encode_ids, decode_token
+        token, dropped = encode_ids([603, 27205, 603, "155", "junk", -4, 0])
+        self.assertEqual(dropped, 0)
+        self.assertEqual(decode_token(token), [603, 27205, 155])
+
+    def test_cap_is_reported(self):
+        from .sharing import encode_ids, decode_token, MAX_SHARED_TITLES
+        token, dropped = encode_ids(list(range(1, MAX_SHARED_TITLES + 6)))
+        self.assertEqual(dropped, 5)
+        self.assertEqual(len(decode_token(token)), MAX_SHARED_TITLES)
+
+    def test_malformed_tokens_are_rejected_without_raising(self):
+        from .sharing import decode_token, MAX_SHARED_TITLES
+        too_many = ".".join(["a"] * 0 + [str(i) for i in range(1, MAX_SHARED_TITLES + 2)])
+        for bad in ("", ".", "a..b", "ABC", "a b", "a/b", "../x", "0", "zzzzzzzz", "a." * 5, "1" * 800, too_many, None, 5):
+            self.assertIsNone(decode_token(bad), bad)
+
+    def test_clean_name(self):
+        from .sharing import clean_name, MAX_NAME_LENGTH
+        self.assertEqual(clean_name("  Ala \n\t i   Ola \x00 "), "Ala i Ola")
+        self.assertEqual(len(clean_name("x" * 200)), MAX_NAME_LENGTH)
+        self.assertEqual(clean_name(None), "")
+
+
+class SharedListFlowTests(TestCase):
+    """Create a link as one visitor, open and import it as another; TMDB is mocked."""
+
+    CATALOG = {
+        603: {"movie_id": 603, "title": "The Matrix", "year": 1999, "poster_path": None},
+        27205: {"movie_id": 27205, "title": "Inception", "year": 2010, "poster_path": None},
+        155: {"movie_id": 155, "title": "The Dark Knight", "year": 2008, "poster_path": None},
+    }
+
+    def setUp(self):
+        from unittest import mock
+        from django.core.cache import cache
+        cache.clear()
+        lookup = lambda mid, lang="PL": dict(self.CATALOG[int(mid)]) if int(mid) in self.CATALOG else None
+        vod = lambda mid, lang="PL", media_type=None, title="": {
+            "vod_flatrate": [], "vod_rent": [], "vod_buy": [], "vod_providers": [], "justwatch_url": None}
+        for p in (mock.patch.object(services, "get_movie_by_id", side_effect=lookup),
+                  mock.patch.object(tmdb, "fetch_vod_info", side_effect=vod),
+                  mock.patch.object(tmdb, "fetch_movie_details", return_value=None)):
+            p.start()
+            self.addCleanup(p.stop)
+        self.sender = Client()
+        for mid in (603, 27205):
+            self.sender.post(reverse("toggle_watchlist", args=[mid]))
+
+    def link(self, client=None):
+        html = (client or self.sender).get(reverse("share_modal")).content.decode()
+        import re
+        return re.search(r'id="share-url"[^>]*value="([^"]+)"', html).group(1).replace("&amp;", "&")
+
+    def test_empty_watchlist_has_nothing_to_share(self):
+        html = Client().get(reverse("share_modal")).content.decode()
+        self.assertNotIn('id="share-url"', html)
+        self.assertIn(i18n.t("share_empty", "PL"), html)
+
+    def test_link_carries_ids_and_custom_profile_name(self):
+        from .sharing import encode_ids
+        token = encode_ids([603, 27205])[0]
+        self.assertTrue(self.link().endswith(f"/shared/{token}/"))
+        self.sender.post(reverse("create_profile"), {"new_profile_name": "Ala & Ola"})
+        self.sender.post(reverse("toggle_watchlist", args=[155]))
+        link = self.link()
+        self.assertIn("?n=Ala+%26+Ola", link)
+        self.assertIn(encode_ids([155])[0], link)
+
+    def test_other_visitor_sees_the_list_and_unknown_titles_are_counted(self):
+        from .sharing import encode_ids
+        token = encode_ids([603, 27205, 999999])[0]
+        viewer = Client()
+        html = viewer.get(reverse("shared_list", args=[token]) + "?n=<b>Ala</b>").content.decode()
+        for expected in ("The Matrix", "Inception", i18n.t("shared_import_btn", "PL")):
+            self.assertIn(expected, html)
+        self.assertIn(f'{i18n.t("shared_unavailable", "PL")}: 1', html)
+        self.assertIn("&lt;b&gt;Ala&lt;/b&gt;", html)
+        self.assertNotIn("<b>Ala</b>", html)
+
+    def test_invalid_token_is_a_friendly_404(self):
+        res = Client().get("/shared/NOT-A-TOKEN/")
+        self.assertEqual(res.status_code, 404)
+        self.assertContains(res, i18n.t("shared_invalid_title", "PL"), status_code=404)
+        self.assertEqual(Client().post("/shared/NOT-A-TOKEN/import/").status_code, 404)
+
+    def test_import_adds_only_new_resolvable_titles_and_is_idempotent(self):
+        from .sharing import encode_ids
+        token = encode_ids([603, 27205, 155, 999999])[0]
+        viewer = Client()
+        viewer.post(reverse("toggle_watchlist", args=[603]))        # already on the list
+        viewer.post(reverse("toggle_watched", args=[155]))          # already watched
+        page = viewer.get(reverse("shared_list", args=[token])).content.decode()
+        self.assertIn(i18n.t("shared_state_saved", "PL"), page)
+        self.assertIn(i18n.t("shared_state_watched", "PL"), page)
+
+        res = viewer.post(reverse("import_shared", args=[token]))
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(profiles.get_active_watchlist(viewer.session), [603, 27205])
+        trigger = json.loads(res["HX-Trigger"])
+        self.assertEqual(trigger["watchlistChanged"]["count"], 2)
+        self.assertContains(res, f'{i18n.t("shared_imported_label", "PL")}: 1')
+
+        again = viewer.post(reverse("import_shared", args=[token]))
+        self.assertEqual(profiles.get_active_watchlist(viewer.session), [603, 27205])
+        self.assertContains(again, i18n.t("shared_import_none", "PL"))
+
+    def test_view_rate_limit(self):
+        from .sharing import encode_ids
+        from .views.sharing import SHARED_VIEW_LIMIT
+        url = reverse("shared_list", args=[encode_ids([603])[0]])
+        viewer = Client()
+        for _ in range(SHARED_VIEW_LIMIT):
+            self.assertEqual(viewer.get(url).status_code, 200)
+        self.assertEqual(viewer.get(url).status_code, 429)
+
+    def test_every_language_renders_the_shared_page(self):
+        from .sharing import encode_ids
+        url = reverse("shared_list", args=[encode_ids([603, 27205])[0]])
+        for code in ("PL", "EN", "DE", "ES", "FR", "IT", "UK"):
+            viewer = Client()
+            viewer.post(reverse("switch_language"), {"lang": code})
+            html = viewer.get(url).content.decode()
+            self.assertIn(i18n.t("shared_import_btn", code), html)
+            self.assertNotRegex(html, r">\s*(share|shared)_[a-z_]+\s*<")
