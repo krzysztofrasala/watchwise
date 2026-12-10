@@ -155,7 +155,7 @@ def _parse_years(q: str) -> tuple[int | None, int | None]:
         return lo, hi
 
     # Decades: "1990s", "lat 90", "90s", "90er", "années 80", "anni '90", "lata 1980"
-    m = re.search(rf"\b((?:19|20)\d0)(?:'?s|er|ies)\b", q) or re.search(
+    m = re.search(r"\b((?:19|20)\d0)(?:'?s|er|ies)\b", q) or re.search(
         rf"\b{DECADE_MARKER}\s*'?((?:19|20)\d0)\b", q
     )
     if m:

@@ -39,7 +39,6 @@ def _get_disk_cache() -> dict[str, str]:
 
 
 def _save_disk_cache() -> None:
-    global _disk_cache
     with _cache_lock:
         if _disk_cache is not None:
             try:

@@ -10,7 +10,7 @@ import sys
 import time
 import logging
 import urllib.parse
-from urllib.parse import quote, unquote
+from urllib.parse import quote
 from functools import wraps
 import requests
 from django.core.cache import cache
