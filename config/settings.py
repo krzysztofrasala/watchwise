@@ -34,6 +34,7 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'whitenoise.middleware.WhiteNoiseMiddleware',
+    'movies.middleware.SessionOverflowMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'movies.middleware.LanguageCacheMiddleware',
     'django.middleware.common.CommonMiddleware',
@@ -109,6 +110,7 @@ DATABASES = {
     }
 }
 
+SESSION_ENGINE = 'movies.sessions'  # signed cookie: data survives Render's ephemeral disk
 SESSION_COOKIE_AGE = 60 * 60 * 24 * 365  # 1 year session persistence
 
 if not DEBUG:

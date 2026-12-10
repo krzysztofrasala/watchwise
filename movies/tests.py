@@ -1,4 +1,5 @@
 import json
+from django.conf import settings
 from django.test import TestCase, Client
 from django.urls import reverse
 from movies import services, recommender, taste, nl_query, profiles, i18n, tmdb
@@ -853,6 +854,7 @@ class VodAlertFlowTests(TestCase):
         session = self.client.session
         session["vod_alerts_badge"]["at"] -= 3600
         session.save()
+        self.client.cookies[settings.SESSION_COOKIE_NAME] = session.session_key
 
     def test_new_netflix_title_shows_alert_until_dismissed(self):
         self.assertIn('id="vod-alerts-desktop" hx-swap-oob="true" class="hidden"', self.badge())  # first sighting
@@ -1171,3 +1173,69 @@ class TransferFlowTests(TestCase):
             empty.post(reverse("switch_language"), {"lang": lang})
             from django.utils.html import escape
             self.assertIn(escape(i18n.t("transfer_nothing", lang)), empty.get(reverse("transfer")).content.decode())
+
+
+class SignedCookieSessionTests(TestCase):
+    """Profiles live in a signed cookie, so they survive an ephemeral/wiped server database."""
+
+    def test_watchlist_survives_without_any_server_side_session_row(self):
+        from django.contrib.sessions.models import Session
+
+        client = Client()
+        client.post(reverse("toggle_watchlist", args=[603]))
+        self.assertEqual(Session.objects.count(), 0)
+        cookie = client.cookies[settings.SESSION_COOKIE_NAME].value
+        fresh = Client()  # a "new server" that only knows what the browser sends
+        fresh.cookies[settings.SESSION_COOKIE_NAME] = cookie
+        self.assertEqual(profiles.get_active_watchlist(fresh.session), [603])
+
+    def test_tampered_cookie_is_ignored(self):
+        client = Client()
+        client.post(reverse("toggle_watchlist", args=[603]))
+        cookie = client.cookies[settings.SESSION_COOKIE_NAME].value
+        fresh = Client()
+        fresh.cookies[settings.SESSION_COOKIE_NAME] = cookie[:-3] + "xxx"
+        self.assertEqual(profiles.get_active_watchlist(fresh.session), [])
+
+    def test_oversized_session_drops_disposable_caches_first(self):
+        from movies.sessions import MAX_COOKIE_BYTES, SessionStore
+
+        import random
+
+        rng = random.Random(2)  # incompressible, so the snapshot genuinely pushes the cookie over the limit
+        titles = {str(rng.randrange(10**6, 10**7)): [rng.randrange(10**6, 10**7)] for _ in range(700)}
+        store = SessionStore()
+        store["profiles"] = {"Główny": {"watchlist": [1, 2, 3], "vod_seen": {"titles": titles}}}
+        store["vod_alerts_badge"] = {"at": 1, "n": 0}
+        store.save()
+        self.assertLessEqual(len(store.session_key), MAX_COOKIE_BYTES)
+        self.assertFalse(store.overflow)
+        self.assertEqual(store["profiles"]["Główny"]["watchlist"], [1, 2, 3])
+        self.assertFalse("vod_seen" in store["profiles"]["Główny"])
+
+    def test_real_overflow_keeps_previous_cookie_and_warns(self):
+        import random
+
+        from movies.sessions import SessionStore
+
+        store = SessionStore()
+        store["profiles"] = {"Główny": {"watchlist": [1]}}
+        store.save()
+        good = store.session_key
+        rng = random.Random(1)  # incompressible ids, so the cookie really is too big
+        store["profiles"] = {"Główny": {"watchlist": [rng.randrange(10**8, 10**9) for _ in range(2500)]}}
+        store.save()
+        self.assertTrue(store.overflow)
+        self.assertEqual(store.session_key, good)
+
+    def test_overflow_over_http_shows_toast_and_keeps_data(self):
+        from unittest import mock
+
+        client = Client()
+        client.post(reverse("toggle_watchlist", args=[603]))
+        before = client.cookies[settings.SESSION_COOKIE_NAME].value
+        with mock.patch("movies.sessions.MAX_COOKIE_BYTES", 10):  # pretend the cookie budget is exhausted
+            res = client.post(reverse("toggle_watchlist", args=[604]))
+        toast = json.loads(res.headers["HX-Trigger"])["showToast"]
+        self.assertEqual(toast["title"], i18n.t("toast_storage_full", "PL"))
+        self.assertEqual(client.cookies[settings.SESSION_COOKIE_NAME].value, before)

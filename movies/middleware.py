@@ -6,6 +6,8 @@ previously selected language.
 """
 from __future__ import annotations
 
+import json
+
 LANG_COOKIE = "ww_lang"
 
 
@@ -25,4 +27,28 @@ class LanguageCacheMiddleware:
         session = getattr(request, "session", None)
         lang = (session.get("lang") if session is not None else None) or "PL"
         response["X-App-Lang"] = str(lang).upper()
+        return response
+
+
+class SessionOverflowMiddleware:
+    """Placed above SessionMiddleware: tells the user when their data no longer fits in the session cookie."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        response = self.get_response(request)
+        session = getattr(request, "session", None)
+        if session is not None and getattr(session, "overflow", False):
+            from . import i18n
+
+            lang = session.get("lang") or "PL"
+            try:
+                trigger = json.loads(response.get("HX-Trigger") or "{}")
+                if not isinstance(trigger, dict):
+                    trigger = {}
+            except ValueError:
+                trigger = {}
+            trigger["showToast"] = {"title": i18n.t("toast_storage_full", lang), "type": "error"}
+            response["HX-Trigger"] = json.dumps(trigger)
         return response

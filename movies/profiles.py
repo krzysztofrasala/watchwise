@@ -175,8 +175,6 @@ def toggle_watchlist_item(session: dict[str, Any], movie_id: int) -> tuple[bool,
 
     profiles[active]["watchlist"] = watchlist
     session["profiles"] = profiles
-    # Also sync to request.session["watchlist"] for backward compatibility
-    session["watchlist"] = watchlist
     if hasattr(session, "modified"):
         session.modified = True
     return added, len(watchlist)
@@ -207,7 +205,6 @@ def add_watchlist_items(session: dict[str, Any], movie_ids: list[int]) -> tuple[
 
     profiles[active]["watchlist"] = watchlist
     session["profiles"] = profiles
-    session["watchlist"] = watchlist
     if hasattr(session, "modified"):
         session.modified = True
     return added, len(watchlist)
@@ -249,7 +246,6 @@ def toggle_watched_item(session: dict[str, Any], movie_id: int) -> tuple[bool, i
     profiles[active]["watched"] = watched
     profiles[active]["watchlist"] = watchlist
     session["profiles"] = profiles
-    session["watchlist"] = watchlist
     if hasattr(session, "modified"):
         session.modified = True
     return marked, len(watched)
@@ -376,7 +372,6 @@ def merge_profile_data(session: dict[str, Any], data: dict[str, Any]) -> dict[st
         profile["vod_subscriptions"] = incoming["vod_subscriptions"]
 
     session["profiles"] = profiles
-    session["watchlist"] = watchlist
     if hasattr(session, "modified"):
         session.modified = True
     return {"watchlist": added_watchlist, "watched": added_watched, "ratings": added_ratings}

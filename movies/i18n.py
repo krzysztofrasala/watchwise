@@ -1787,6 +1787,18 @@ NAV_TOOLS = {"PL": "Narzędzia", "EN": "Tools", "DE": "Tools", "ES": "Herramient
 for _c, _label in NAV_TOOLS.items():
     TRANSLATIONS[_c]["nav_tools"] = _label
 
+_STORAGE_FULL = {
+    "PL": "Pamięć profilu jest pełna — ostatnia zmiana nie została zapisana. Usuń kilka pozycji z list.",
+    "EN": "Profile storage is full — your last change was not saved. Remove a few titles from your lists.",
+    "DE": "Der Profilspeicher ist voll — die letzte Änderung wurde nicht gespeichert. Entferne einige Titel aus deinen Listen.",
+    "ES": "El almacenamiento del perfil está lleno: el último cambio no se guardó. Quita algunos títulos de tus listas.",
+    "FR": "Le stockage du profil est plein : la dernière modification n'a pas été enregistrée. Retirez quelques titres de vos listes.",
+    "IT": "Lo spazio del profilo è pieno: l'ultima modifica non è stata salvata. Rimuovi qualche titolo dalle tue liste.",
+    "UK": "Пам'ять профілю заповнена — останню зміну не збережено. Видаліть кілька фільмів зі списків.",
+}
+for _c, _msg in _STORAGE_FULL.items():
+    TRANSLATIONS[_c]["toast_storage_full"] = _msg
+
 # Single source of truth for per-language settings (TMDB locale, watch-provider region, JustWatch region).
 # Add a new UI language here + in TRANSLATIONS and every TMDB-facing helper picks it up.
 LANG_CONFIG: dict[str, dict[str, str]] = {
