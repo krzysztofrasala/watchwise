@@ -758,7 +758,7 @@ class TitleFallbackTests(TestCase):
         from . import tmdb
         items = [{"movie_id": 1, "title": "斗破苍穹", "overview": "", "_fb": True},
                  {"movie_id": 2, "title": "Ok", "overview": "x"}]
-        with mock.patch.object(tmdb, "fetch_localized_basics", return_value={"title": "Battle", "overview": "Eng"}):
+        with mock.patch.object(tmdb.details, "fetch_localized_basics", return_value={"title": "Battle", "overview": "Eng"}):
             out = tmdb.apply_title_fallback(items, "UK")
         self.assertEqual(out[0]["title"], "Battle")
         self.assertEqual(out[0]["overview"], "Eng")
