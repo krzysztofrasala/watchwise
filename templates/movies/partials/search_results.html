@@ -6,7 +6,6 @@
         class="flex items-center gap-3 p-2 rounded-xl hover:bg-white/10 cursor-pointer transition-colors group"
         hx-get="{% url 'movie_modal_partial' item.movie_id %}{% if item.media_type %}?media_type={{ item.media_type }}{% endif %}"
         hx-target="#movie-modal-container"
-        hx-on::after-request="const d = document.getElementById('search-results-dropdown'); if (d) d.innerHTML = ''; const m = document.getElementById('search-results-dropdown-mobile'); if (m) m.innerHTML = '';"
     >
         <img loading="lazy" decoding="async" src="{{ item.poster_url }}" alt="{{ item.title }}" class="w-11 h-16 object-cover rounded-lg shrink-0 border border-white/10 shadow">
         <div class="flex-1 min-w-0">

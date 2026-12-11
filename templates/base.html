@@ -294,7 +294,7 @@
         <div id="mobile-drawer-backdrop" onclick="closeMobileDrawer()" class="fixed inset-0 bg-black/80 backdrop-blur-md z-50 transition-opacity duration-300"></div>
 
         <!-- Sheet Panel -->
-        <div id="mobile-drawer-sheet" class="fixed top-0 right-0 bottom-0 w-80 max-w-[85vw] bg-brand-dark border-l border-white/15 p-6 z-50 flex flex-col justify-between overflow-y-auto safe-area-bottom shadow-2xl space-y-6">
+        <div id="mobile-drawer-sheet" role="complementary" aria-label="{{ 'nav_menu'|t:current_lang }}" class="fixed top-0 right-0 bottom-0 w-80 max-w-[85vw] bg-brand-dark border-l border-white/15 p-6 z-50 flex flex-col justify-between overflow-y-auto safe-area-bottom shadow-2xl space-y-6">
             <div class="space-y-6">
                 <!-- Drawer Header -->
                 <div class="flex items-center justify-between border-b border-white/10 pb-4">
@@ -602,6 +602,15 @@
                 if (searchDropdown && !searchDropdown.contains(e.target)) searchDropdown.innerHTML = '';
                 if (searchDropdownMobile && !searchDropdownMobile.contains(e.target)) searchDropdownMobile.innerHTML = '';
             }
+        });
+
+        // Picking a live-search result closes the dropdowns (replaces inline hx-on, which would need CSP 'unsafe-eval')
+        document.body.addEventListener('htmx:afterRequest', function(e) {
+            if (!e.target.closest || !e.target.closest('#search-results-dropdown, #search-results-dropdown-mobile')) return;
+            ['search-results-dropdown', 'search-results-dropdown-mobile'].forEach(function(id) {
+                var box = document.getElementById(id);
+                if (box) box.innerHTML = '';
+            });
         });
 
         // a11y: give unlabeled <select>s the text of their nearby visual label

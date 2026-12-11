@@ -89,9 +89,9 @@
 
     <!-- Card Info -->
     <div class="p-3 space-y-1">
-        <h3 class="font-bold text-xs md:text-sm text-white line-clamp-1 group-hover:text-brand-gold transition-colors">
+        <h2 class="font-bold text-xs md:text-sm text-white line-clamp-1 group-hover:text-brand-gold transition-colors">
             {{ movie.title }}
-        </h3>
+        </h2>
         <div class="flex items-center justify-between text-[11px] text-gray-400">
             <span>{{ movie.year|default:"" }}</span>
             {% if movie.user_rating > 0 %}

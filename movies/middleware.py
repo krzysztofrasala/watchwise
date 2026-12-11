@@ -7,8 +7,28 @@ previously selected language.
 from __future__ import annotations
 
 import json
+import os
 
 LANG_COOKIE = "ww_lang"
+
+# Content-Security-Policy. Scripts must stay 'unsafe-inline' (inline handlers/blocks and HTMX-swapped partials
+# are used throughout), so this does not stop XSS by itself; it does stop data leaving to other origins,
+# plugins, framing by other sites and <base>/form hijacking. Set DJANGO_CSP_REPORT_ONLY=1 to only report.
+CSP = "; ".join([
+    "default-src 'self'",
+    "script-src 'self' 'unsafe-inline'",
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "font-src 'self' https://fonts.gstatic.com",
+    "img-src 'self' data: https://image.tmdb.org https://images.unsplash.com https://img.youtube.com",
+    "frame-src https://www.youtube.com https://www.youtube-nocookie.com",
+    "connect-src 'self'",
+    "manifest-src 'self'",
+    "worker-src 'self'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'self'",
+])
 
 
 class LanguageCacheMiddleware:
@@ -18,6 +38,8 @@ class LanguageCacheMiddleware:
     def __call__(self, request):
         response = self.get_response(request)
         response.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=()")
+        csp_header = "Content-Security-Policy-Report-Only" if os.environ.get("DJANGO_CSP_REPORT_ONLY") == "1" else "Content-Security-Policy"
+        response.setdefault(csp_header, CSP)
         path = request.path
         ctype = response.get("Content-Type", "")
         if path.startswith(("/static/", "/sw.js", "/manifest")) or not ctype.startswith(("text/html", "application/json")):

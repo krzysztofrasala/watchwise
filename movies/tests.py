@@ -1288,3 +1288,19 @@ class LazyVodBadgeTests(TestCase):
         html = res.content.decode()
         self.assertEqual(html.count("<template data-vod-for="), 2)  # junk dropped, duplicates collapsed
         self.assertIn("https://x/n.png", html)
+
+
+class ContentSecurityPolicyTests(TestCase):
+    def test_policy_blocks_foreign_origins_and_plugins(self):
+        csp = Client().get(reverse("index")).headers["Content-Security-Policy"]
+        for part in ("default-src 'self'", "connect-src 'self'", "object-src 'none'", "frame-ancestors 'self'", "base-uri 'self'"):
+            self.assertIn(part, csp)
+        self.assertIn("https://image.tmdb.org", csp)
+
+    def test_templates_do_not_need_unsafe_eval(self):
+        """hx-on:* handlers are compiled with new Function(), which the policy (no 'unsafe-eval') would block."""
+        import pathlib
+        import re
+
+        for path in pathlib.Path("templates").rglob("*.html"):
+            self.assertIsNone(re.search(r"\shx-on[:-]", path.read_text(encoding="utf-8")), str(path))
