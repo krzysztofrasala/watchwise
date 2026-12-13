@@ -54,7 +54,7 @@
                     <input type="radio" name="source" value="{{ s.val }}" class="sr-only" {% if selected_source == s.val %}checked{% endif %}>
                     <div class="flex items-center gap-2">
                         <i data-lucide="{{ s.icon }}" class="w-4 h-4 text-brand-gold shrink-0"></i>
-                        <span class="leading-tight">{{ s.label_key|t:current_lang }}</span>
+                        <span class="leading-tight">{{ s.label_key|t:current_lang|noemoji }}</span>
                     </div>
                     {% if s.desc_key %}
                     <span class="text-[10px] text-gray-400 font-normal mt-1 group-hover:text-gray-300">{{ s.desc_key|t:current_lang }}</span>
