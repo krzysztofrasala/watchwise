@@ -1440,3 +1440,130 @@ class GroupRecommendationTests(TestCase):
         recs = recommender.recommend_for_group({603: 5}, [], {}, [])
         self.assertTrue(recs)
         self.assertNotIn(603, self._ids(recs))
+
+
+class SafeProfileSaveTests(TestCase):
+    """A change that does not fit in the cookie is never half-applied, never silently lost, never reported as saved."""
+
+    def setUp(self):
+        from django.core.cache import cache
+        cache.clear()
+
+    def _cookie(self, client):
+        return client.cookies[settings.SESSION_COOKIE_NAME].value
+
+    def _big_ids(self, n=2500, seed=1):
+        import random
+        rng = random.Random(seed)  # incompressible ids, so the cookie really is too big
+        return [rng.randrange(10**8, 10**9) for _ in range(n)]
+
+    def test_first_save_of_new_session_never_sends_oversized_cookie(self):
+        from movies.sessions import MAX_COOKIE_BYTES, SessionStore
+
+        store = SessionStore()
+        store["lang"] = "EN"
+        store["profiles"] = {"Główny": {"watched": self._big_ids()}}
+        store.save()
+        self.assertTrue(store.overflow)
+        self.assertLessEqual(len(store.session_key), MAX_COOKIE_BYTES)
+        reread = SessionStore(session_key=store.session_key)
+        self.assertEqual(reread.get("lang"), "EN")
+        self.assertNotIn("profiles", reread.keys())
+
+    def test_json_endpoint_reports_unsaved_change_without_success_signals(self):
+        from unittest import mock
+
+        client = Client()
+        client.post(reverse("toggle_watchlist", args=[603]))
+        before = self._cookie(client)
+        with mock.patch("movies.sessions.MAX_COOKIE_BYTES", 10):
+            res = client.post(reverse("toggle_watchlist", args=[604]))
+        body = res.json()
+        self.assertIs(body["saved"], False)
+        self.assertEqual(body["error"], "storage_full")
+        self.assertEqual(res["X-Session-Overflow"], "1")
+        trigger = json.loads(res["HX-Trigger"])
+        self.assertEqual(set(trigger), {"showToast", "sessionOverflow"})  # no watchlistChanged count
+        self.assertEqual(self._cookie(client), before)
+        self.assertEqual(profiles.get_active_watchlist(client.session), [603])
+
+    def test_rating_overflow_is_reported_as_not_saved(self):
+        from unittest import mock
+
+        client = Client()
+        client.post(reverse("toggle_watchlist", args=[603]))
+        with mock.patch("movies.sessions.MAX_COOKIE_BYTES", 10):
+            res = client.post(reverse("rate_movie", args=[155]), json.dumps({"stars": 5}), content_type="application/json")
+        self.assertIs(res.json()["saved"], False)
+        self.assertEqual(profiles.get_active_ratings(client.session), {})
+
+    def _upload(self, client, data):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        f = SimpleUploadedFile("backup.json", json.dumps(data).encode(), content_type="application/json")
+        return client.post(reverse("import_profile"), {"profile_file": f})
+
+    def test_too_big_import_is_rejected_and_keeps_previous_profile(self):
+        client = Client()
+        client.post(reverse("toggle_watchlist", args=[603]))
+        before = self._cookie(client)
+        res = self._upload(client, {"profiles": {"Główny": {"watched": self._big_ids()}}})
+        self.assertEqual(res.status_code, 413)
+        self.assertEqual(res.content.decode(), i18n.t("toast_storage_full", "PL"))
+        self.assertEqual(self._cookie(client), before)
+        self.assertEqual(profiles.get_active_watchlist(client.session), [603])  # read back on the next request
+
+    def test_import_of_new_session_too_big_or_invalid_is_explicit(self):
+        res = self._upload(Client(), {"profiles": {"Główny": {"watched": self._big_ids()}}})
+        self.assertEqual(res.status_code, 413)
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        bad = Client().post(reverse("import_profile"), {"profile_file": SimpleUploadedFile("x.json", b"{nope")})
+        self.assertEqual(bad.status_code, 400)
+        self.assertEqual(self._upload(Client(), {"something": "else"}).status_code, 400)
+
+    def test_valid_import_is_applied(self):
+        client = Client()
+        res = self._upload(client, {"active_profile": "Ja", "profiles": {"Ja": {"watchlist": [603, 27205]}}})
+        self.assertEqual(res.status_code, 302)
+        self.assertEqual(profiles.get_active_watchlist(client.session), [603, 27205])
+
+    def test_transfer_that_does_not_fit_keeps_code_and_profile(self):
+        import re
+
+        computer, phone = Client(), Client()
+        computer.post(reverse("toggle_watchlist", args=[603]))
+        phone.post(reverse("toggle_watchlist", args=[999]))
+        s = computer.session
+        s["profiles"]["Główny"]["watched"] = self._big_ids(350)
+        s.save()  # just fits on the computer
+        computer.cookies[settings.SESSION_COOKIE_NAME] = s.session_key
+        self.assertFalse(s.overflow)
+        html = computer.post(reverse("transfer_create")).content.decode()
+        code = re.search(r"\b([A-Z2-9]{4})-([A-Z2-9]{4})\b", html).expand(r"\1\2")
+
+        s = phone.session
+        s["profiles"]["Główny"]["watched"] = self._big_ids(350, seed=2)
+        s.save()  # the phone is nearly full too: both together do not fit
+        self.assertFalse(s.overflow)
+        phone.cookies[settings.SESSION_COOKIE_NAME] = s.session_key
+        phone_before = self._cookie(phone)
+
+        res = phone.post(reverse("transfer_accept", args=[code]))
+        self.assertContains(res, i18n.t("toast_storage_full", "PL"))
+        self.assertEqual(json.loads(res["HX-Trigger"])["showToast"]["type"], "error")
+        self.assertEqual(self._cookie(phone), phone_before)
+        self.assertEqual(profiles.get_active_watchlist(phone.session), [999])
+        self.assertEqual(phone.get(reverse("transfer_detail", args=[code])).status_code, 200)  # not used up
+
+    def test_shared_import_that_does_not_fit_adds_nothing(self):
+        from unittest import mock
+        from .sharing import encode_ids
+
+        token = encode_ids([603, 27205, 155, 680, 13])[0]
+        viewer = Client()
+        viewer.post(reverse("toggle_watchlist", args=[999]))
+        before = self._cookie(viewer)
+        with mock.patch("movies.sessions.MAX_COOKIE_BYTES", len(before) + 4):
+            res = viewer.post(reverse("import_shared", args=[token]))
+        self.assertContains(res, i18n.t("toast_storage_full", "PL"))
+        self.assertNotIn("watchlistChanged", json.loads(res["HX-Trigger"]))
+        self.assertEqual(profiles.get_active_watchlist(viewer.session), [999])

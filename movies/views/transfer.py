@@ -7,7 +7,7 @@ from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_GET, require_POST
 
-from .. import i18n, profiles, transfer
+from .. import i18n, profiles, sessions, transfer
 from .common import get_base_context, rate_limited
 
 CREATE_LIMIT = 10      # codes created ...
@@ -81,10 +81,22 @@ def transfer_accept(request, code):
     if rate_limited(request, "transfer", LOOKUP_LIMIT, WINDOW):
         return HttpResponse("Too many requests. Please try again later.", status=429)
     clean = transfer.normalize_code(code)
-    data = transfer.consume(clean) if clean else None
+    data = transfer.peek(clean) if clean else None
     if not data:
         return render(request, "movies/partials/transfer_result.html", {**ctx, "expired": True})
+    # Try the merge first: the code is used up only once the merged profile fits in the cookie.
+    saved = sessions.snapshot(request.session)
     added = profiles.merge_profile_data(request.session, data)
+    if not sessions.fits(request.session):
+        sessions.restore(request.session, saved)
+        response = render(request, "movies/partials/transfer_result.html", {**ctx, "storage_full": True})
+        response["HX-Trigger"] = json.dumps({
+            "showToast": {"title": i18n.t("toast_storage_full", ctx["current_lang"]), "type": "error"},
+        })
+        return response
+    if not transfer.consume(clean):  # used or expired in the meantime
+        sessions.restore(request.session, saved)
+        return render(request, "movies/partials/transfer_result.html", {**ctx, "expired": True})
     request.session.modified = True
     ctx = get_base_context(request)  # counters changed
     ctx["added"] = added

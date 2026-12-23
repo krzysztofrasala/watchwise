@@ -54,7 +54,12 @@ class LanguageCacheMiddleware:
 
 
 class SessionOverflowMiddleware:
-    """Placed above SessionMiddleware: tells the user when their data no longer fits in the session cookie."""
+    """Placed above SessionMiddleware: tells the user when their data no longer fits in the session cookie.
+
+    The change was not stored, so success signals of the view must not reach the page: other HX-Trigger events
+    (e.g. a new watchlist count) are dropped, JSON bodies get "saved": false and the page reloads to show the
+    real state (see the sessionOverflow listener in base.html).
+    """
 
     def __init__(self, get_response):
         self.get_response = get_response
@@ -66,12 +71,18 @@ class SessionOverflowMiddleware:
             from . import i18n
 
             lang = session.get("lang") or "PL"
-            try:
-                trigger = json.loads(response.get("HX-Trigger") or "{}")
-                if not isinstance(trigger, dict):
-                    trigger = {}
-            except ValueError:
-                trigger = {}
-            trigger["showToast"] = {"title": i18n.t("toast_storage_full", lang), "type": "error"}
-            response["HX-Trigger"] = json.dumps(trigger)
+            message = i18n.t("toast_storage_full", lang)
+            response["HX-Trigger"] = json.dumps({
+                "showToast": {"title": message, "type": "error"},
+                "sessionOverflow": {},
+            })
+            response["X-Session-Overflow"] = "1"
+            if response.get("Content-Type", "").startswith("application/json") and not response.streaming:
+                try:
+                    body = json.loads(response.content or b"{}")
+                except ValueError:
+                    body = None
+                if isinstance(body, dict):
+                    body.update({"saved": False, "error": "storage_full", "message": message})
+                    response.content = json.dumps(body).encode("utf-8")
         return response

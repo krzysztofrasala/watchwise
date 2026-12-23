@@ -9,7 +9,7 @@ from django.templatetags.static import static
 from django.urls import reverse
 from django.views.decorators.http import require_GET, require_POST
 
-from .. import i18n, profiles, sharing, tmdb
+from .. import i18n, profiles, sessions, sharing, tmdb
 from .common import (
     enrich_movie_with_user_vod,
     get_base_context,
@@ -111,7 +111,15 @@ def import_shared(request, token):
     have = set(profiles.get_active_watchlist(request.session)) | set(profiles.get_active_watched(request.session))
     candidates = [mid for mid in movie_ids if mid not in have]
     importable = [mid for mid in candidates if mid in resolve_movies(candidates, lang)]
+    saved = sessions.snapshot(request.session)
     added, count = profiles.add_watchlist_items(request.session, importable)
+    if added and not sessions.fits(request.session):
+        sessions.restore(request.session, saved)
+        ctx = get_base_context(request)
+        ctx.update({"imported": 0, "token": token, "storage_full": True})
+        response = render(request, "movies/partials/shared_import_result.html", ctx)
+        response["HX-Trigger"] = json.dumps({"showToast": {"title": i18n.t("toast_storage_full", lang), "type": "error"}})
+        return response
     request.session.modified = True
 
     ctx = get_base_context(request)

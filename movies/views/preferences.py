@@ -7,7 +7,7 @@ from django.http import HttpResponse
 from django.views.decorators.http import require_POST
 from django.utils.http import url_has_allowed_host_and_scheme
 
-from .. import profiles, i18n
+from .. import profiles, i18n, sessions
 from ..middleware import LANG_COOKIE
 
 
@@ -64,15 +64,22 @@ def export_profile(request):
 
 @require_POST
 def import_profile(request):
-    """Import profiles from uploaded JSON file."""
+    """Import profiles from an uploaded JSON file: applied completely or not at all, with an explicit error."""
     uploaded_file = request.FILES.get("profile_file")
     if uploaded_file and uploaded_file.size > IMPORT_MAX_BYTES:
         return HttpResponse("File too large (max 1 MB).", status=413)
-    if uploaded_file:
-        try:
-            content = uploaded_file.read().decode("utf-8")
-            data = json.loads(content)
-            profiles.import_profiles_data(request.session, data)
-        except Exception:
-            pass
+    if not uploaded_file:
+        return HttpResponse("No file uploaded.", status=400)
+    try:
+        data = json.loads(uploaded_file.read().decode("utf-8"))
+    except (UnicodeDecodeError, ValueError):
+        return HttpResponse("Invalid JSON file.", status=400)
+    saved = sessions.snapshot(request.session)
+    if not profiles.import_profiles_data(request.session, data):
+        sessions.restore(request.session, saved)
+        return HttpResponse("Not a WatchWise profile backup.", status=400)
+    if not sessions.fits(request.session):
+        sessions.restore(request.session, saved)
+        lang = i18n.get_lang(request.session)
+        return HttpResponse(i18n.t("toast_storage_full", lang), status=413, content_type="text/plain; charset=utf-8")
     return redirect(request.META.get("HTTP_REFERER", "/"))
