@@ -8,10 +8,96 @@ from . import services, tmdb
 TOP_N = 12
 MIN_STARS_FOR_PROFILE = 3
 
+# Matchmaker blend of the two people's scores (weights sum to 1).
+GROUP_WEIGHT_MEAN = 0.4
+GROUP_WEIGHT_MIN = 0.2
+GROUP_WEIGHT_MAX = 0.4
+
 
 def recommend_movie(movie_id: int, top_n: int = TOP_N) -> list[dict[str, Any]]:
     """Return top_n most similar movies for a specific movie_id, with match scores & reasons."""
     return services.get_recommendations(movie_id, top_n=top_n)
+
+
+def _int_ids(ids) -> list[int]:
+    out = []
+    for mid in ids or []:
+        try:
+            out.append(int(mid))
+        except (ValueError, TypeError):
+            continue
+    return out
+
+
+def _profile_scores(user_ratings, watchlist_ids, watched_ids):
+    """Score the whole catalog for one profile.
+
+    Returns (movies_df, sim_scores, seen_indices, top_genres). sim_scores is None
+    when the profile has no positive signal or vectors are unavailable. Every
+    rated (any stars), watchlisted and watched film lands in seen_indices.
+    """
+    movies_df, vectors, is_dense = services.load_dataset_with_vectors()
+    if movies_df.empty or vectors is None:
+        return movies_df, None, set(), set()
+
+    id_to_idx = services.get_movie_indices()
+    ratings: dict[int, float] = {}
+    for mid, stars in (user_ratings or {}).items():
+        try:
+            ratings[int(mid)] = float(stars)
+        except (ValueError, TypeError):
+            continue
+    watchlist = _int_ids(watchlist_ids)
+    watched = _int_ids(watched_ids)
+
+    seen_indices: set[int] = set()
+    top_genres: set[str] = set()
+    user_vector = None
+
+    def add(mid: int, weight: float):
+        nonlocal user_vector
+        idx = id_to_idx[mid]
+        genres = movies_df.iloc[idx].get("genres_list", [])
+        if isinstance(genres, list):
+            top_genres.update(genres)
+        vec = vectors[idx] if is_dense else vectors[idx].toarray().ravel()
+        user_vector = weight * vec if user_vector is None else user_vector + weight * vec
+
+    for mid in watched:
+        if mid in id_to_idx:
+            seen_indices.add(id_to_idx[mid])
+
+    # Ratings: all exclude the film, only positive/neutral ones inform taste (stars/5).
+    for mid, stars in ratings.items():
+        if mid not in id_to_idx:
+            continue
+        seen_indices.add(id_to_idx[mid])
+        if stars >= MIN_STARS_FOR_PROFILE:
+            add(mid, stars / 5.0)
+
+    # Watchlist (0.5) and unrated watched history (0.6) also inform taste.
+    watchlist_set = set(watchlist)
+    for mid in watchlist:
+        if mid in id_to_idx and mid not in ratings:
+            seen_indices.add(id_to_idx[mid])
+            add(mid, 0.5)
+    for mid in watched:
+        if mid in id_to_idx and mid not in ratings and mid not in watchlist_set:
+            add(mid, 0.6)
+
+    if user_vector is None:
+        return movies_df, None, seen_indices, top_genres
+
+    u_norm = np.linalg.norm(user_vector)
+    if u_norm > 0:
+        user_vector = user_vector / u_norm
+
+    # Movie vectors are L2-normalized, so cosine similarity is a dot product.
+    if is_dense:
+        sim_scores = np.dot(vectors, user_vector)
+    else:
+        sim_scores = np.asarray(vectors.dot(user_vector)).ravel()
+    return movies_df, np.asarray(sim_scores, dtype=np.float64), seen_indices, top_genres
 
 
 def recommend_for_user(
@@ -22,116 +108,14 @@ def recommend_for_user(
     watched_ids: list[int] = None,
 ) -> list[dict[str, Any]]:
     """Generate personalized recommendations (V_user) based on ratings, watchlist, and watched history."""
-    movies_df, vectors, is_dense = services.load_dataset_with_vectors()
-    if movies_df.empty or vectors is None:
-        return []
-
     code = lang.upper().strip()
-
-    # Precomputed map of movie_id to df row index (O(1))
-    id_to_idx = services.get_movie_indices()
-
-    user_vector = None
-    seen_indices = set()
-    user_top_genres: set[str] = set()
-
-    # Exclude already watched movies
-    if watched_ids:
-        for mid in watched_ids:
-            try:
-                mid_int = int(mid)
-                if mid_int in id_to_idx:
-                    seen_indices.add(id_to_idx[mid_int])
-            except (ValueError, TypeError):
-                continue
-
-    # 1. Process rated movies
-    for mid, stars in user_ratings.items():
-        mid = int(mid)
-        if mid not in id_to_idx:
-            continue
-
-        idx = id_to_idx[mid]
-        seen_indices.add(idx)
-
-        # All ratings exclude the film, only positive/neutral ones inform taste.
-        if stars < MIN_STARS_FOR_PROFILE:
-            continue
-        weight = float(stars) / 5.0
-        row = movies_df.iloc[idx]
-        genres = row.get("genres_list", [])
-        if isinstance(genres, list):
-            user_top_genres.update(genres)
-
-        vec = vectors[idx]
-        if is_dense:
-            vec_norm = vec
-        else:
-            vec_norm = vec.toarray().ravel()
-        user_vector = (weight * vec_norm) if user_vector is None else (user_vector + weight * vec_norm)
-
-    # 2. Process watchlist items (weight 0.5)
-    for mid in watchlist_ids:
-        mid = int(mid)
-        if mid not in id_to_idx or mid in user_ratings:
-            continue
-        idx = id_to_idx[mid]
-        seen_indices.add(idx)
-
-        weight = 0.5
-        row = movies_df.iloc[idx]
-        genres = row.get("genres_list", [])
-        if isinstance(genres, list):
-            user_top_genres.update(genres)
-
-        vec = vectors[idx]
-        if is_dense:
-            vec_norm = vec
-        else:
-            vec_norm = vec.toarray().ravel()
-        user_vector = (weight * vec_norm) if user_vector is None else (user_vector + weight * vec_norm)
-
-    # 3. Process unrated watched items (weight 0.6) so watched history also informs taste vector
-    if watched_ids:
-        for mid in watched_ids:
-            try:
-                mid = int(mid)
-            except (ValueError, TypeError):
-                continue
-            if mid not in id_to_idx or mid in user_ratings or mid in watchlist_ids:
-                continue
-            idx = id_to_idx[mid]
-            seen_indices.add(idx)
-
-            weight = 0.6
-            row = movies_df.iloc[idx]
-            genres = row.get("genres_list", [])
-            if isinstance(genres, list):
-                user_top_genres.update(genres)
-
-            vec = vectors[idx]
-            if is_dense:
-                vec_norm = vec
-            else:
-                vec_norm = vec.toarray().ravel()
-            user_vector = (weight * vec_norm) if user_vector is None else (user_vector + weight * vec_norm)
-
-    if user_vector is None:
+    movies_df, sim_scores, seen_indices, user_top_genres = _profile_scores(
+        user_ratings, watchlist_ids, watched_ids
+    )
+    if sim_scores is None:
         return []
 
-    # Normalize V_user
-    u_norm = np.linalg.norm(user_vector)
-    if u_norm > 0:
-        user_vector /= u_norm
-
-    # Since movie vectors are pre-normalized to unit L2 norm in load_dataset_with_vectors,
-    # cosine similarity is simply the dot product:
-    if is_dense:
-        sim_scores = np.dot(vectors, user_vector)
-    else:
-        sim_scores = np.asarray(vectors.dot(user_vector)).ravel()
-
-    # Exclude already seen/rated movies
+    sim_scores = sim_scores.copy()
     for idx in seen_indices:
         sim_scores[idx] = -1.0
 
@@ -188,6 +172,17 @@ def recommend_for_user(
     return recommendations
 
 
+def _joint_scores(s1, s2):
+    """Blend two clipped score vectors: the mean rewards films good for both,
+    the min keeps one person from being ignored, the max keeps each person's
+    clear favourites (e.g. their franchise) in reach."""
+    return (
+        GROUP_WEIGHT_MEAN * (s1 + s2) / 2.0
+        + GROUP_WEIGHT_MIN * np.minimum(s1, s2)
+        + GROUP_WEIGHT_MAX * np.maximum(s1, s2)
+    )
+
+
 def recommend_for_group(
     user1_ratings: dict[int, int],
     user1_watchlist: list[int],
@@ -198,52 +193,46 @@ def recommend_for_group(
     user1_watched: list[int] = None,
     user2_watched: list[int] = None,
 ) -> list[dict[str, Any]]:
-    """Compute joint recommendation matching tastes of two users/profiles."""
-    code = lang.upper().strip()
-    joint_watched = list(dict.fromkeys((user1_watched or []) + (user2_watched or [])))
-    recs1 = recommend_for_user(user1_ratings, user1_watchlist, top_n=50, lang=lang, watched_ids=joint_watched or user1_watched)
-    recs2 = recommend_for_user(user2_ratings, user2_watchlist, top_n=50, lang=lang, watched_ids=joint_watched or user2_watched)
+    """Joint recommendations for two profiles.
 
-    if not recs1 and not recs2:
+    Each person gets a taste vector built only from their own history. Films
+    either of them rated, watchlisted or watched are excluded for both. Scores
+    are combined over the full catalog before rounding and picking top_n,
+    see _joint_scores.
+    """
+    code = lang.upper().strip()
+    movies_df, s1, seen1, _ = _profile_scores(user1_ratings, user1_watchlist, user1_watched)
+    _, s2, seen2, _ = _profile_scores(user2_ratings, user2_watchlist, user2_watched)
+    if s1 is None and s2 is None:
         return []
 
-    scores1 = {m["movie_id"]: m.get("match_score", 0) for m in recs1}
-    scores2 = {m["movie_id"]: m.get("match_score", 0) for m in recs2}
+    zeros = np.zeros(len(movies_df))
+    s1 = zeros if s1 is None else np.clip(s1, 0.0, 1.0)
+    s2 = zeros if s2 is None else np.clip(s2, 0.0, 1.0)
+    joint = _joint_scores(s1, s2)
+    for idx in seen1 | seen2:
+        joint[idx] = -1.0
 
-    all_mids = set(scores1.keys()).union(scores2.keys())
-    combined = []
+    reasons = {
+        "EN": "Matches both tastes ({}%)",
+        "DE": "Passt für beide ({}%)",
+        "ES": "Coincide para ambos ({}%)",
+        "FR": "Convient aux deux ({}%)",
+        "IT": "Perfetto per entrambi ({}%)",
+        "UK": "Підходить обом ({}%)",
+    }
+    reason_tpl = reasons.get(code, "Dopasowanie dla 2 osób ({}%)")
 
-    movies_dict = {m["movie_id"]: m for m in recs1 + recs2}
-
-    for mid in all_mids:
-        s1 = scores1.get(mid, 0)
-        s2 = scores2.get(mid, 0)
-        avg_score = (s1 + s2) / 2.0
-        min_score = min(s1, s2)
-        joint_score = int(round(0.7 * avg_score + 0.3 * min_score))
-
-        movie = movies_dict.get(mid)
-        if movie:
-            m_copy = dict(movie)
-            m_copy["match_score"] = joint_score
-            if code == "EN":
-                m_copy["match_reason"] = f"Matches both tastes ({joint_score}%)"
-            elif code == "DE":
-                m_copy["match_reason"] = f"Passt für beide ({joint_score}%)"
-            elif code == "ES":
-                m_copy["match_reason"] = f"Coincide para ambos ({joint_score}%)"
-            elif code == "FR":
-                m_copy["match_reason"] = f"Convient aux deux ({joint_score}%)"
-            elif code == "IT":
-                m_copy["match_reason"] = f"Perfetto per entrambi ({joint_score}%)"
-            elif code == "UK":
-                m_copy["match_reason"] = f"Підходить обом ({joint_score}%)"
-            else:
-                m_copy["match_reason"] = f"Dopasowanie dla 2 osób ({joint_score}%)"
-            combined.append((joint_score, m_copy))
-
-    combined.sort(key=lambda x: x[0], reverse=True)
-    return [m for _, m in combined[:top_n]]
+    results = []
+    for i in np.argsort(-joint, kind="stable")[:top_n]:
+        if joint[i] <= 0:
+            continue
+        row = movies_df.iloc[i].to_dict()
+        score = int(round(float(joint[i]) * 100))
+        row["match_score"] = score
+        row["match_reason"] = reason_tpl.format(score)
+        results.append(row)
+    return results
 
 
 def get_harmony_score(g1: str, g2: str) -> int:

@@ -1388,3 +1388,55 @@ class DatasetAndStartupTests(TestCase):
             neighbors = {"indices": np.array(indices), "scores": np.array(scores)}
             with self.subTest(neighbors=neighbors, vectors=vectors), self.assertRaises(CommandError):
                 validate_arrays(ids, neighbors, vectors, True)
+
+
+class GroupRecommendationTests(TestCase):
+    """Matchmaker: separate taste vectors, shared exclusions, full-catalog merge."""
+
+    def _ids(self, recs):
+        return [r["movie_id"] for r in recs]
+
+    def test_histories_are_not_merged_into_both_profiles(self):
+        split = recommender.recommend_for_group({}, [], {}, [], user1_watched=[603], user2_watched=[278])
+        lopsided = recommender.recommend_for_group({}, [], {}, [], user1_watched=[603, 278], user2_watched=[])
+        self.assertTrue(split and lopsided)
+        self.assertNotEqual(self._ids(split)[:5], self._ids(lopsided)[:5])
+
+    def test_swapping_people_gives_same_result(self):
+        a = ({603: 5, 604: 4}, [27205])
+        b = ({278: 5, 13: 2}, [680])
+        ab = recommender.recommend_for_group(a[0], a[1], b[0], b[1])
+        ba = recommender.recommend_for_group(b[0], b[1], a[0], a[1])
+        self.assertEqual(self._ids(ab), self._ids(ba))
+        self.assertEqual([r["match_score"] for r in ab], [r["match_score"] for r in ba])
+
+    def test_everything_either_person_touched_is_excluded(self):
+        u1 = {"603": 5, "604": 1, "605": 2}  # session JSON keeps string keys
+        u2 = {278: 4}
+        recs = recommender.recommend_for_group(
+            u1, [27205], u2, [155], top_n=40, user1_watched=[624860], user2_watched=[680],
+        )
+        touched = {603, 604, 605, 278, 27205, 155, 624860, 680}
+        self.assertEqual(len(recs), 40)
+        self.assertFalse(touched & set(self._ids(recs)))
+
+    def test_merge_uses_full_catalog_scores(self):
+        import numpy as np
+        u1, u2 = {603: 5}, {278: 5}
+        _, s1, seen1, _ = recommender._profile_scores(u1, [], [])
+        _, s2, seen2, _ = recommender._profile_scores(u2, [], [])
+        s1, s2 = np.clip(s1, 0, 1), np.clip(s2, 0, 1)
+        joint = recommender._joint_scores(s1, s2)
+        for i in seen1 | seen2:
+            joint[i] = -1
+        best = int(np.argmax(joint))
+        recs = recommender.recommend_for_group(u1, [], u2, [], top_n=1)
+        df, _ = services.load_dataset()
+        self.assertEqual(recs[0]["movie_id"], int(df.iloc[best]["movie_id"]))
+        self.assertEqual(recs[0]["match_score"], int(round(joint[best] * 100)))
+
+    def test_one_empty_profile_still_returns_and_both_empty_returns_nothing(self):
+        self.assertEqual(recommender.recommend_for_group({}, [], {}, []), [])
+        recs = recommender.recommend_for_group({603: 5}, [], {}, [])
+        self.assertTrue(recs)
+        self.assertNotIn(603, self._ids(recs))

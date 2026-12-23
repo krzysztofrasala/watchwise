@@ -75,12 +75,14 @@ def compare(request):
             user2_watched=p2_data.get("watched", []),
         )
 
+    profile_recs_found = bool(recommendations)
     if not recommendations:
         recommendations = recommender.recommend_for_vibes(vibe1, vibe2, top_n=12, lang=lang)
 
-    if use_profile_mode and recommendations:
-        top_scores = [int(r.get("match_score", 80)) for r in recommendations[:5]]
-        harmony_score = min(99, max(65, int(round(sum(top_scores) / len(top_scores)))))
+    if profile_recs_found:
+        # Real joint scores of the top picks: no artificial floor.
+        top_scores = [int(r.get("match_score", 0)) for r in recommendations[:5]]
+        harmony_score = min(99, max(0, int(round(sum(top_scores) / len(top_scores)))))
     else:
         harmony_score = recommender.get_harmony_score(vibe1, vibe2)
 
