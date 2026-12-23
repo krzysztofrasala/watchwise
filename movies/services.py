@@ -1,5 +1,6 @@
 from __future__ import annotations
 import ast
+import logging
 import pickle
 from functools import lru_cache
 from pathlib import Path
@@ -122,22 +123,19 @@ def load_dataset_with_vectors():
     from sklearn.preprocessing import normalize
 
     movies_df, _ = load_dataset()
-    vectors = None
-    is_dense = True
-
-    if VECTORS_FILE.exists():
-        try:
-            npz = np.load(VECTORS_FILE, allow_pickle=True)
-            if "vectors" in npz:
-                raw_vecs = np.asarray(npz["vectors"], dtype=np.float32)
-                vectors = normalize(raw_vecs, norm="l2", axis=1, copy=False)
-                is_dense = True
-            else:
-                sparse_vecs = sp.load_npz(VECTORS_FILE).astype(np.float32)
-                vectors = normalize(sparse_vecs, norm="l2", axis=1, copy=False)
-                is_dense = False
-        except Exception:
-            vectors = None
+    try:
+        with np.load(VECTORS_FILE, allow_pickle=False) as archive:
+            is_dense = "vectors" in archive
+            if is_dense:
+                raw = np.asarray(archive["vectors"], dtype=np.float32)
+        if not is_dense:
+            raw = sp.load_npz(VECTORS_FILE).astype(np.float32)
+        if raw.shape[0] != len(movies_df):
+            raise ValueError("Vector count does not match the movie catalog")
+        vectors = normalize(raw, norm="l2", axis=1, copy=False)
+    except Exception:
+        logging.getLogger(__name__).exception("Movie vectors unavailable, personalization disabled")
+        return movies_df, None, False
 
     return movies_df, vectors, is_dense
 
@@ -240,14 +238,14 @@ def get_recommendations(movie_id: int, top_n: int = 10, lang: str = "PL"):
     scores_matrix = neighbors["scores"]
 
     n_movies = len(movies_df)
-    neighbor_indices = indices_matrix[idx][1:top_n+1]
-    neighbor_scores = scores_matrix[idx][1:top_n+1]
 
     recommendations = []
     all_movies = get_all_movies()
     lang_upper = (lang or "PL").upper()
-    for neighbor_idx, score in zip(neighbor_indices, neighbor_scores):
-        if neighbor_idx < n_movies:
+    for neighbor_idx, score in zip(indices_matrix[idx], scores_matrix[idx]):
+        if len(recommendations) >= top_n:
+            break
+        if 0 <= neighbor_idx < n_movies and neighbor_idx != idx:
             rec_row = dict(all_movies[neighbor_idx])
             rec_row["match_score"] = int(round(float(score) * 100))
             rec_row["similarity"] = rec_row["match_score"]

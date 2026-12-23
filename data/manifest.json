@@ -1,0 +1,9 @@
+{
+  "ordered_ids_sha256": "52a14cd54e00571d85aa41f1be751fccce44aab5c58959224190bdf865dd1c79",
+  "sha256": {
+    "movie_dict.pkl": "00d018dd845c2613d59c48cc313b82debfb12e56da3828b7d4842aca6ad6f329",
+    "movies.csv": "f173e6a78182932dde3c2cbd4bf46b3cc2bb5452300f18ce0d409ef0393d35f7",
+    "neighbors.pkl": "7f50f4ef271d41f94494f005ead8a7fd7f806145d525d9fd4d7509077617c658",
+    "vectors.npz": "6bcb694457067e29705ee5e3549e0409c7da5f7dec62ca369a68d62a8db836f4"
+  }
+}

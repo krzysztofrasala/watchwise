@@ -1304,3 +1304,87 @@ class ContentSecurityPolicyTests(TestCase):
 
         for path in pathlib.Path("templates").rglob("*.html"):
             self.assertIsNone(re.search(r"\shx-on[:-]", path.read_text(encoding="utf-8")), str(path))
+
+
+class RecommendationRegressionTests(TestCase):
+    def test_low_ratings_exclude_without_changing_other_scores(self):
+        session = {}
+        profiles.set_movie_rating(session, 603, 5)
+
+        def ranking():
+            return [(row["movie_id"], row["match_score"]) for row in
+                    recommender.recommend_for_user(profiles.get_active_ratings(session), [], top_n=5)]
+
+        original = ranking()
+        first = original[0][0]
+        for stars in (1, 2):
+            profiles.set_movie_rating(session, first, stars)
+            updated = ranking()
+            self.assertNotIn(first, [mid for mid, _ in updated])
+            self.assertEqual(updated[:4], original[1:])
+        profiles.set_movie_rating(session, first, 0)
+        self.assertEqual(ranking(), original)
+        self.assertEqual(recommender.recommend_for_user({603: 1}, []), [])
+
+    def test_neighbors_skip_source_and_invalid_indices_before_limit(self):
+        from unittest.mock import patch
+
+        rows = [{"movie_id": mid} for mid in (10, 20, 30)]
+        neighbors = {"indices": [[1, 0, -1, 3, 2]], "scores": [[.95, .9, .8, .7, .6]]}
+        with patch.object(services, "load_dataset", return_value=(rows, neighbors)), \
+                patch.object(services, "get_movie_indices", return_value={10: 0}), \
+                patch.object(services, "get_all_movies", return_value=rows):
+            self.assertEqual(services.get_recommendations(10, 0), [])
+            result = services.get_recommendations(10, 2)
+            self.assertEqual([(m["movie_id"], m["match_score"]) for m in result], [(20, 95), (30, 60)])
+
+
+class DatasetAndStartupTests(TestCase):
+    def test_ready_does_not_inspect_or_migrate_database(self):
+        from unittest.mock import patch
+        from django.apps import apps
+        from django.db import connection
+
+        with patch.object(connection.introspection, "table_names", return_value=[]) as tables, \
+                patch("django.core.management.call_command") as command, \
+                patch("movies.prewarm.should_prewarm", return_value=False):
+            apps.get_app_config("movies").ready()
+        tables.assert_not_called()
+        command.assert_not_called()
+
+    def test_changed_artifact_rejected_before_loading(self):
+        from unittest.mock import patch
+        from django.core.management import call_command, CommandError
+
+        with patch.object(services, "VECTORS_FILE", services.DATA_DIR / "missing.npz"), \
+                patch.object(services, "load_dataset") as load:
+            with self.assertRaisesRegex(CommandError, "missing.npz"):
+                call_command("validate_dataset")
+            load.assert_not_called()
+
+    def test_reordered_catalog_is_rejected(self):
+        from unittest.mock import patch
+        from django.core.management import call_command, CommandError
+
+        movies, neighbors = services.load_dataset()
+        with patch.object(services, "load_dataset", return_value=(movies.iloc[::-1], neighbors)):
+            with self.assertRaisesRegex(CommandError, "ID order"):
+                call_command("validate_dataset")
+
+    def test_invalid_matrices_are_rejected(self):
+        import numpy as np
+        import pandas as pd
+        from django.core.management import CommandError
+        from movies.management.commands.validate_dataset import validate_arrays
+
+        ids = pd.Series([10, 20])
+        for indices, scores, vectors in (
+            ([[1]], [[.5]], np.eye(2)),
+            ([[1], [-1]], [[.5], [.5]], np.eye(2)),
+            ([[1], [0]], [[.5], [np.nan]], np.eye(2)),
+            ([[1], [0]], [[.5], [.5]], np.eye(3)),
+            ([[1], [0]], [[.5], [.5]], np.zeros((2, 2))),
+        ):
+            neighbors = {"indices": np.array(indices), "scores": np.array(scores)}
+            with self.subTest(neighbors=neighbors, vectors=vectors), self.assertRaises(CommandError):
+                validate_arrays(ids, neighbors, vectors, True)

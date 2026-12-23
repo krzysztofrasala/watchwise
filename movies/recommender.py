@@ -47,8 +47,6 @@ def recommend_for_user(
 
     # 1. Process rated movies
     for mid, stars in user_ratings.items():
-        if stars < MIN_STARS_FOR_PROFILE:
-            continue
         mid = int(mid)
         if mid not in id_to_idx:
             continue
@@ -56,7 +54,9 @@ def recommend_for_user(
         idx = id_to_idx[mid]
         seen_indices.add(idx)
 
-        # Weight by stars (1..5) -> 0.2 .. 1.0
+        # All ratings exclude the film, only positive/neutral ones inform taste.
+        if stars < MIN_STARS_FOR_PROFILE:
+            continue
         weight = float(stars) / 5.0
         row = movies_df.iloc[idx]
         genres = row.get("genres_list", [])

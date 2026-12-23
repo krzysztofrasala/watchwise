@@ -105,9 +105,23 @@ Watch Wise 2.0 incorporates high-efficiency backend optimizations:
    - `DJANGO_SECRET_KEY`: `[your-strong-random-key]`
    - `TMDB_API_KEY`: `[your-tmdb-api-key]`
 3. Specify build and start commands:
-   - **Build Command**: `pip install -r requirements.txt && python manage.py collectstatic --no-input`
+   - **Build Command**: `pip install -r requirements.txt && python manage.py validate_dataset && python manage.py collectstatic --no-input`
    - **Start Command**: `python manage.py migrate && gunicorn config.wsgi:application`
 4. Deploy! Your app will be live with WhiteNoise compressed assets and production security.
+
+### Catalog validation before release
+
+Run `venv/bin/python manage.py validate_dataset`. CI and the Render build check
+file hashes against `data/manifest.json`, CSV coverage, catalog order, neighbors
+and vectors. Django startup leaves the database untouched. Render and the
+Procfile run `manage.py migrate` explicitly before Gunicorn starts.
+
+When updating the catalog, verify vector and neighbor row IDs against the
+generator output in `movie_dict.pkl` order. Update hashes in the same release
+using `shasum -a 256 data/{movie_dict.pkl,movies.csv,neighbors.pkl,vectors.npz}`.
+The `ordered_ids_sha256` field hashes comma-separated decimal movie IDs in ASCII
+without spaces or a trailing newline. The initial manifest records the audited
+snapshot. It cannot establish how the original vectors were assigned.
 
 ---
 
