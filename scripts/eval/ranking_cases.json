@@ -1,0 +1,731 @@
+{
+  "version": 1,
+  "notes": "Cases built from data/movies.csv (title, release_date, genres, vote_count) and data/movie_dict.pkl tags (director/cast/keyword tokens). Relevant ids chosen independently of the recommender: same franchise/collection (by title series), same director (director token in tags), or same genre+era. Ratings: liked=4-5, disliked=1-2. must_exclude = all rated and watched ids (both users for groups). Watchlist ids are not in must_exclude. Group relevant lists mix films from both users' tastes. Review 2026-12-23: added Batman/The Batman (dark_knight) and The Conjuring: Last Rites (conjuring), same-franchise films that were missing.",
+  "user_cases": [
+    {
+      "id": "matrix_fan",
+      "description": "Franchise fan: Matrix 1-2 liked; held-out = rest of the Matrix collection",
+      "ratings": {
+        "603": 5,
+        "604": 4
+      },
+      "watchlist": [],
+      "watched": [],
+      "relevant": [
+        605,
+        624860,
+        55931
+      ],
+      "must_exclude": [
+        603,
+        604
+      ]
+    },
+    {
+      "id": "lotr_fan",
+      "description": "Franchise fan: LotR Fellowship+Two Towers; held-out = Return of the King and Hobbit trilogy",
+      "ratings": {
+        "120": 5,
+        "121": 5
+      },
+      "watchlist": [],
+      "watched": [],
+      "relevant": [
+        122,
+        49051,
+        57158,
+        122917
+      ],
+      "must_exclude": [
+        120,
+        121
+      ]
+    },
+    {
+      "id": "harry_potter_fan",
+      "description": "Franchise fan: HP 1-3",
+      "ratings": {
+        "671": 5,
+        "672": 5,
+        "673": 4
+      },
+      "watchlist": [],
+      "watched": [],
+      "relevant": [
+        674,
+        675,
+        767,
+        12444,
+        12445
+      ],
+      "must_exclude": [
+        671,
+        672,
+        673
+      ]
+    },
+    {
+      "id": "nolan_fan",
+      "description": "Director fan: Nolan; held-out = other Nolan films",
+      "ratings": {
+        "155": 5,
+        "27205": 5,
+        "157336": 4
+      },
+      "watchlist": [],
+      "watched": [],
+      "relevant": [
+        272,
+        49026,
+        1124,
+        77,
+        577922,
+        374720,
+        872585
+      ],
+      "must_exclude": [
+        155,
+        27205,
+        157336
+      ]
+    },
+    {
+      "id": "tarantino_fan",
+      "description": "Director fan: Tarantino",
+      "ratings": {
+        "680": 5,
+        "16869": 5,
+        "68718": 4
+      },
+      "watchlist": [],
+      "watched": [],
+      "relevant": [
+        24,
+        393,
+        500,
+        184,
+        273248,
+        466272,
+        1991
+      ],
+      "must_exclude": [
+        680,
+        16869,
+        68718
+      ]
+    },
+    {
+      "id": "ghibli_fan",
+      "description": "Animation/director fan: Miyazaki",
+      "ratings": {
+        "129": 5,
+        "8392": 5
+      },
+      "watchlist": [],
+      "watched": [],
+      "relevant": [
+        128,
+        4935,
+        16859,
+        10515,
+        12429,
+        11621,
+        149870
+      ],
+      "must_exclude": [
+        129,
+        8392
+      ]
+    },
+    {
+      "id": "pixar_family",
+      "description": "Single-genre fan: family animation (Pixar)",
+      "ratings": {
+        "862": 5,
+        "12": 5,
+        "585": 4
+      },
+      "watchlist": [],
+      "watched": [],
+      "relevant": [
+        863,
+        10193,
+        9806,
+        2062,
+        10681,
+        14160,
+        150540,
+        354912
+      ],
+      "must_exclude": [
+        12,
+        585,
+        862
+      ]
+    },
+    {
+      "id": "conjuring_horror",
+      "description": "Horror fan: Conjuring/Insidious universe",
+      "ratings": {
+        "138843": 5,
+        "49018": 4
+      },
+      "watchlist": [],
+      "watched": [],
+      "relevant": [
+        259693,
+        91586,
+        250546,
+        423108,
+        280092,
+        396422
+      ],
+      "must_exclude": [
+        49018,
+        138843
+      ]
+    },
+    {
+      "id": "slasher_fan",
+      "description": "Horror fan: classic slashers",
+      "ratings": {
+        "4232": 5,
+        "948": 4,
+        "377": 4
+      },
+      "watchlist": [],
+      "watched": [],
+      "relevant": [
+        4233,
+        4234,
+        41446,
+        646385,
+        10014
+      ],
+      "must_exclude": [
+        377,
+        948,
+        4232
+      ]
+    },
+    {
+      "id": "marvel_fan",
+      "description": "Franchise fan: MCU",
+      "ratings": {
+        "1726": 5,
+        "24428": 5
+      },
+      "watchlist": [],
+      "watched": [],
+      "relevant": [
+        10138,
+        68721,
+        1771,
+        100402,
+        271110,
+        299536,
+        299534
+      ],
+      "must_exclude": [
+        1726,
+        24428
+      ]
+    },
+    {
+      "id": "mixed_tastes",
+      "description": "Mixed tastes: Tarantino + Ghibli + Matrix + Pixar; held-out = siblings of each liked film",
+      "ratings": {
+        "680": 5,
+        "129": 4,
+        "603": 4,
+        "150540": 4
+      },
+      "watchlist": [],
+      "watched": [],
+      "relevant": [
+        24,
+        500,
+        128,
+        8392,
+        604,
+        605,
+        14160
+      ],
+      "must_exclude": [
+        129,
+        603,
+        680,
+        150540
+      ]
+    },
+    {
+      "id": "dislikes_same_franchise",
+      "description": "Likes Terminator 1-2 (Cameron), dislikes sequels 3/Salvation/Genisys; disliked films must never return; held-out = other Cameron films + Dark Fate",
+      "ratings": {
+        "218": 5,
+        "280": 5,
+        "296": 1,
+        "534": 1,
+        "87101": 2
+      },
+      "watchlist": [],
+      "watched": [],
+      "relevant": [
+        679,
+        36955,
+        2756,
+        19995,
+        290859
+      ],
+      "must_exclude": [
+        218,
+        280,
+        296,
+        534,
+        87101
+      ]
+    },
+    {
+      "id": "cold_one_rating",
+      "description": "Cold start: one rating (Star Wars); held-out = Star Wars saga films",
+      "ratings": {
+        "11": 5
+      },
+      "watchlist": [],
+      "watched": [],
+      "relevant": [
+        1893,
+        1894,
+        1895,
+        140607,
+        330459,
+        181812
+      ],
+      "must_exclude": [
+        11
+      ]
+    },
+    {
+      "id": "cold_two_ratings",
+      "description": "Cold start: John Wick 1 rated 5",
+      "ratings": {
+        "245891": 5,
+        "603": 2
+      },
+      "watchlist": [],
+      "watched": [],
+      "relevant": [
+        324552,
+        458156,
+        603692
+      ],
+      "must_exclude": [
+        603,
+        245891
+      ]
+    },
+    {
+      "id": "watchlist_only",
+      "description": "No ratings, watchlist of Mad Max 1-2; held-out = rest of Mad Max series",
+      "ratings": {},
+      "watchlist": [
+        9659,
+        8810
+      ],
+      "watched": [],
+      "relevant": [
+        76341,
+        9355,
+        786892
+      ],
+      "must_exclude": []
+    },
+    {
+      "id": "western_fan",
+      "description": "Single-genre fan: Westerns",
+      "ratings": {
+        "429": 5,
+        "335": 5,
+        "33": 4
+      },
+      "watchlist": [],
+      "watched": [],
+      "relevant": [
+        391,
+        938,
+        11969,
+        44264,
+        5176,
+        581,
+        966
+      ],
+      "must_exclude": [
+        33,
+        335,
+        429
+      ]
+    },
+    {
+      "id": "war_fan",
+      "description": "Genre fan: war films",
+      "ratings": {
+        "857": 5,
+        "424": 4,
+        "28": 4
+      },
+      "watchlist": [],
+      "watched": [],
+      "relevant": [
+        600,
+        423,
+        530915,
+        374720,
+        324786,
+        228150
+      ],
+      "must_exclude": [
+        28,
+        424,
+        857
+      ]
+    },
+    {
+      "id": "spielberg_watched",
+      "description": "Director fan with watched-but-unrated films (must be excluded)",
+      "ratings": {
+        "601": 5,
+        "578": 4
+      },
+      "watchlist": [],
+      "watched": [
+        85,
+        840
+      ],
+      "relevant": [
+        329,
+        644,
+        180,
+        17578,
+        857
+      ],
+      "must_exclude": [
+        85,
+        578,
+        601,
+        840
+      ]
+    }
+  ],
+  "similar_cases": [
+    {
+      "id": "matrix",
+      "movie_id": 603,
+      "relevant": [
+        604,
+        605,
+        624860,
+        55931
+      ]
+    },
+    {
+      "id": "toy_story",
+      "movie_id": 862,
+      "relevant": [
+        863,
+        10193,
+        301528,
+        256835
+      ]
+    },
+    {
+      "id": "dark_knight",
+      "movie_id": 155,
+      "relevant": [
+        272,
+        49026,
+        1124,
+        27205,
+        268,
+        414906
+      ]
+    },
+    {
+      "id": "spirited_away",
+      "movie_id": 129,
+      "relevant": [
+        8392,
+        128,
+        4935,
+        10515,
+        16859
+      ]
+    },
+    {
+      "id": "conjuring",
+      "movie_id": 138843,
+      "relevant": [
+        259693,
+        423108,
+        49018,
+        250546,
+        1038392
+      ]
+    },
+    {
+      "id": "terminator",
+      "movie_id": 218,
+      "relevant": [
+        280,
+        296,
+        534,
+        87101,
+        290859
+      ]
+    },
+    {
+      "id": "iron_man",
+      "movie_id": 1726,
+      "relevant": [
+        10138,
+        68721,
+        24428,
+        1771,
+        299536
+      ]
+    },
+    {
+      "id": "how_to_train_dragon",
+      "movie_id": 10191,
+      "relevant": [
+        82702,
+        166428,
+        9502
+      ]
+    },
+    {
+      "id": "fellowship",
+      "movie_id": 120,
+      "relevant": [
+        121,
+        122,
+        49051,
+        57158
+      ]
+    },
+    {
+      "id": "john_wick",
+      "movie_id": 245891,
+      "relevant": [
+        324552,
+        458156,
+        603692
+      ]
+    },
+    {
+      "id": "mad_max",
+      "movie_id": 9659,
+      "relevant": [
+        8810,
+        9355,
+        76341,
+        786892
+      ]
+    }
+  ],
+  "group_cases": [
+    {
+      "id": "horror_vs_pixar",
+      "description": "Very different tastes: horror vs Pixar; relevant = held-out films from both sides",
+      "user1": {
+        "ratings": {
+          "138843": 5,
+          "49018": 5
+        },
+        "watchlist": [],
+        "watched": []
+      },
+      "user2": {
+        "ratings": {
+          "862": 5,
+          "12": 5
+        },
+        "watchlist": [],
+        "watched": []
+      },
+      "relevant": [
+        259693,
+        91586,
+        863,
+        9806
+      ],
+      "must_exclude": [
+        12,
+        862,
+        49018,
+        138843
+      ]
+    },
+    {
+      "id": "nolan_scifi_similar",
+      "description": "Similar tastes: both Nolan fans",
+      "user1": {
+        "ratings": {
+          "155": 5,
+          "27205": 5
+        },
+        "watchlist": [],
+        "watched": []
+      },
+      "user2": {
+        "ratings": {
+          "157336": 5,
+          "1124": 4
+        },
+        "watchlist": [],
+        "watched": []
+      },
+      "relevant": [
+        272,
+        49026,
+        577922,
+        77,
+        374720
+      ],
+      "must_exclude": [
+        155,
+        1124,
+        27205,
+        157336
+      ]
+    },
+    {
+      "id": "mcu_similar",
+      "description": "Similar tastes: both MCU fans",
+      "user1": {
+        "ratings": {
+          "1726": 5,
+          "10195": 4
+        },
+        "watchlist": [],
+        "watched": []
+      },
+      "user2": {
+        "ratings": {
+          "24428": 5,
+          "1771": 4
+        },
+        "watchlist": [],
+        "watched": []
+      },
+      "relevant": [
+        10138,
+        100402,
+        271110,
+        299536,
+        68721
+      ],
+      "must_exclude": [
+        1726,
+        1771,
+        10195,
+        24428
+      ]
+    },
+    {
+      "id": "western_vs_romcom",
+      "description": "Different tastes: westerns vs romcom/feel-good",
+      "user1": {
+        "ratings": {
+          "429": 5,
+          "335": 5
+        },
+        "watchlist": [],
+        "watched": []
+      },
+      "user2": {
+        "ratings": {
+          "509": 5,
+          "194": 5
+        },
+        "watchlist": [],
+        "watched": []
+      },
+      "relevant": [
+        391,
+        938,
+        59436,
+        137
+      ],
+      "must_exclude": [
+        194,
+        335,
+        429,
+        509
+      ]
+    },
+    {
+      "id": "lotr_with_watched",
+      "description": "Similar tastes with watched-unrated exclusion",
+      "user1": {
+        "ratings": {
+          "120": 5,
+          "121": 5
+        },
+        "watchlist": [],
+        "watched": [
+          122
+        ]
+      },
+      "user2": {
+        "ratings": {
+          "49051": 5
+        },
+        "watchlist": [],
+        "watched": []
+      },
+      "relevant": [
+        57158,
+        122917,
+        839033
+      ],
+      "must_exclude": [
+        120,
+        121,
+        122,
+        49051
+      ]
+    },
+    {
+      "id": "ghibli_vs_slasher",
+      "description": "Different tastes: Ghibli vs slasher horror",
+      "user1": {
+        "ratings": {
+          "129": 5,
+          "8392": 5
+        },
+        "watchlist": [],
+        "watched": []
+      },
+      "user2": {
+        "ratings": {
+          "4232": 5,
+          "948": 5
+        },
+        "watchlist": [],
+        "watched": []
+      },
+      "relevant": [
+        128,
+        4935,
+        4233,
+        4234
+      ],
+      "must_exclude": [
+        129,
+        948,
+        4232,
+        8392
+      ]
+    }
+  ]
+}
